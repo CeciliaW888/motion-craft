@@ -1,3 +1,4 @@
+import { resolveCodex } from "./codex.mjs";
 import { example } from "./app/examples.mjs";
 import { migrate, dimensions } from "./app/motion.mjs";
 import {
@@ -703,16 +704,7 @@ const server = http.createServer(async (req, res) => {
         process.env.MOTIONCRAFT_DISABLE_AGENT === "1"
       )
         throw Error("Confirmed request required");
-      const cli = path.join(
-        process.env.APPDATA || "",
-        "npm",
-        "node_modules",
-        "@openai",
-        "codex",
-        "bin",
-        "codex.js",
-      );
-      if (!fs.existsSync(cli)) throw Error("Codex CLI not installed");
+      const cli = resolveCodex();
       const out = path.join(
         dir(p.id),
         "agent-proposal-" + randomUUID() + ".json",
@@ -723,7 +715,7 @@ const server = http.createServer(async (req, res) => {
           "agent",
           p.id,
           [
-            cli,
+            ...cli.args,
             "exec",
             "--sandbox",
             "read-only",
@@ -736,6 +728,7 @@ const server = http.createServer(async (req, res) => {
           ],
           {
             cwd: root,
+            command: cli.command,
             input: brief,
             meta: {
               revision: p.revision,

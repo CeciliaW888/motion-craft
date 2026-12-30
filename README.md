@@ -26,7 +26,7 @@ The editor requires Node 22+, the adjacent Oil Video checkout under `upstream`, 
 
 ## AI editing
 
-Select a layer, a scene or the whole project. Check the scope label before submitting. Save agent brief writes the current instruction, local reference material and scoped context to `agent-task.md`. Run Codex agent requires confirmation, invokes the local Codex CLI, and can consume your plan. The CLI receives the brief through stdin. It may transmit its contents to the model provider.
+Select a layer, a scene or the whole project. Check the scope label before submitting. Save agent brief writes the current instruction, local reference material and scoped context to `agent-task.md`. Run Codex agent requires confirmation, invokes the local Codex CLI, and can consume your plan. On Windows the server looks up the installed Codex desktop executable when a job starts, with the npm CLI as a fallback. It uses the model selected by your Codex configuration. The CLI receives the brief through stdin. It may transmit its contents to the model provider.
 
 Proposals contain a list of edits. Uncheck unwanted edits, select **Compare preview**, scrub both versions, then apply or discard. Keep dependent operations together, for example creating a group and adding children to it. If the composition changed while an agent was working, generate a new proposal. An applied batch is one undo step.
 
