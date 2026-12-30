@@ -1,6 +1,6 @@
 # MotionCraft
 
-MotionCraft is a local motion graphics editor for editable, scene-based animation. Your editable project lives in `projects/<id>/scene.json`. Project media is stored locally. A confirmed Codex run sends the brief and any attached reference images or preview frames to your model provider.
+MotionCraft is a local motion graphics editor for editable, scene-based animation. Your editable project lives in `projects/<id>/scene.json`. Project media is stored locally. A confirmed AI run sends the brief and any attached reference images or preview frames to your model provider.
 
 ## Open on the Dell
 
@@ -26,11 +26,15 @@ The editor requires Node 22+, the accompanying renderer under `upstream`, Chrome
 
 ## AI editing
 
-Select a layer, a scene or the whole project. Choose **Art direction** to pick a visual style, set constraints and add up to three style references. Use **Current frame** or **Three moments** for local preview captures of the active scene. All visible layers appear even if you have selected a single layer for editing. Click a thumbnail to remove it. The editor converts images to JPEG and keeps them in this tab. Clear them or switch projects to remove them from the session. Saved briefs include a local image folder alongside the Markdown file. Running Codex sends the selected images and prompt to your configured model after confirmation.
+Select a layer, a scene or the whole project. Choose **Art direction** to pick a visual style, set constraints and add up to three style references. Use **Current frame** or **Three moments** for local preview captures of the active scene. All visible layers appear even if you have selected a single layer for editing. Click a thumbnail to remove it. The editor converts images to JPEG and keeps them in this tab. Clear them or switch projects to remove them from the session. Saved briefs include a local image folder alongside the Markdown file. Running the AI agent sends the selected images and prompt to your configured model after confirmation.
 
 Choose **Prepare next pass** in a review to carry the frame, feedback, ratings and checked changes into a new brief. The previous proposal stays unapplied. Review the images and constraints, close with **Done**, adjust the request and scope if needed, then save the brief or run the agent. Changing scope or editing the project invalidates captured frames and pending revisions. Use **Clear direction** to start over.
 
-Check the scope label before submitting. Save agent brief writes the current instruction, local reference material and scoped context to `agent-task.md`. Run Codex agent requires confirmation, invokes the local Codex CLI, and can consume your plan. On Windows the server looks up the installed Codex desktop executable when a job starts, with the npm CLI as a fallback. It uses the model selected by your Codex configuration. The CLI receives the brief through stdin. It may transmit its contents to the model provider.
+Check the scope label before submitting. Save agent brief writes the current instruction, local reference material and scoped context to `agent-task.md`. **Run AI agent** requires confirmation and may use your plan allowance. You can also share a saved brief with another agent of your choice.
+
+### Agent setup
+
+The built-in runner currently uses the local Codex CLI. On Windows the server looks up the installed Codex desktop executable when a job starts, with the npm CLI as a fallback. It uses the model selected by your Codex configuration. The CLI receives the brief through stdin. It may transmit its contents to the model provider.
 
 Proposals contain a list of edits. Uncheck unwanted edits, select **Compare preview**, scrub both versions, then apply or discard. Keep dependent operations together, for example creating a group and adding children to it. If the composition changed while an agent was working, generate a new proposal. An applied batch is one undo step.
 

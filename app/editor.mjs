@@ -1360,7 +1360,7 @@ $("artOpen").onclick = async () => {
 const refine = (data) => {
   try {
     art.refine(data);
-    status("Review the next pass, then save a brief or run Codex.");
+    status("Review the next pass, then save a brief or run the AI agent.");
   } catch (e) {
     status(e.message);
   }
@@ -1377,18 +1377,23 @@ async function requestAgent(run) {
       $("request").focus();
       return;
     }
-    if (
-      run &&
-      (!request ||
-        !confirm(
-          "Run Codex on " +
-            $("scopeDisplay").textContent +
-            "? Send scoped project data, your request, direction and " +
-            direction.images.length +
-            " images to the model using your Codex plan? Frames include the entire scene. Review changes before applying.",
-        ))
-    )
-      return;
+    if (run) {
+      const count = direction.images.length;
+      const attachment = count
+        ? " and " + count + (count === 1 ? " image" : " images")
+        : "";
+      const message =
+        "Run the AI agent on " +
+        $("scopeDisplay").textContent +
+        "?\n\nThis sends your request, project context, art direction" +
+        attachment +
+        " to your AI provider and may use your plan allowance." +
+        (direction.images.some((image) => image.kind !== "reference")
+          ? " Frames include the entire scene."
+          : "") +
+        "\n\nYou can review all changes before applying them.";
+      if (!confirm(message)) return;
+    }
     await save();
     if (dirty || projectId !== p.id || stable(target) !== stable(scope()))
       throw Error("Selection changed. Review the scope again.");

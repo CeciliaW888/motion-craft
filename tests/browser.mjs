@@ -66,7 +66,11 @@ try {
   page.on("console", (m) => {
     if (m.type() === "error") console.error(m.text());
   });
-  page.on("dialog", (d) => d.accept());
+  let lastDialog = "";
+  page.on("dialog", (d) => {
+    lastDialog = d.message();
+    return d.accept();
+  });
   await page.goto(origin + "/?project=ontology");
   const $ = (s) => page.locator(s);
   const shot = async (name) => {
@@ -182,12 +186,15 @@ try {
     assert.ok(fs.statSync(path.join(demo, file)).size > 1000);
   assert.doesNotMatch(
     await page.locator("body").innerText(),
-    /Oil Video|OilKit|Oil storyboard/i,
+    /Oil Video|OilKit|Oil storyboard|Codex/i,
   );
   console.log(
     "PASS direction, three captured frames and saved reference images",
   );
+  assert.equal(await $("#agentBtn").innerText(), "Run AI agent");
   await $("#agentBtn").click();
+  assert.match(lastDialog, /Run the AI agent/);
+  assert.doesNotMatch(lastDialog, /Codex/i);
   assert.equal((await confirmed).postDataJSON().direction.images.length, 4);
   await $("#compare").click();
   await $("#downloadReview:enabled").waitFor();
