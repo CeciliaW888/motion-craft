@@ -1,3 +1,4 @@
+import { projects } from "../projects-dir.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -11,7 +12,7 @@ import {
 const fresh = () =>
   JSON.parse(
     fs.readFileSync(
-      new URL("../projects/ontology/scene.json", import.meta.url),
+      projects + "/ontology/scene.json",
     ),
   );
 test("demo is valid, complete and under a minute", () => {

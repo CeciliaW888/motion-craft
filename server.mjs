@@ -1,3 +1,4 @@
+import { projects } from "./projects-dir.mjs";
 import { planDirection } from "./app/direction.mjs";
 import { decodeImages, stageImages } from "./art-images.mjs";
 import { resolveCodex } from "./codex.mjs";
@@ -29,7 +30,6 @@ import {
   stable,
 } from "./app/scene.mjs";
 const root = path.dirname(fileURLToPath(import.meta.url)),
-  projects = process.env.MOTIONCRAFT_PROJECTS || path.join(root, "projects"),
   kit = path.join(root, "upstream", "skills", "oil-video"),
   port = Number(process.env.PORT || 17429),
   jobs = new Map();

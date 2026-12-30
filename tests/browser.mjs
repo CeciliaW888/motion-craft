@@ -1,3 +1,4 @@
+import { projects } from "../projects-dir.mjs";
 import { chromium } from "playwright-core";
 import { spawn, execFileSync } from "node:child_process";
 import { once } from "node:events";
@@ -17,7 +18,7 @@ const demo = path.join(tmp, "ontology");
 fs.mkdirSync(demo);
 for (const f of ["scene.json", "voice.wav", "board.json", "cues.json"])
   fs.copyFileSync(
-    path.join(root, "projects", "ontology", f),
+    path.join(projects, "ontology", f),
     path.join(demo, f),
   );
 const read = (f) => fs.readFileSync(path.join(demo, f), "utf8");
