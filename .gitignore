@@ -1,0 +1,8 @@
+/projects/
+/upstream/
+/tests/narration/
+/node_modules/
+*.log
+*.tmp-*
+/test-results/
+/playwright-report/

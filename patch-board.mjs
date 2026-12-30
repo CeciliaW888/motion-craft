@@ -1,0 +1,6 @@
+import fs from 'node:fs';const f=new URL('./server.mjs',import.meta.url);let s=fs.readFileSync(f,'utf8');
+const old="if(route==='/api/board'&&req.method==='POST'){const b=await body(req);read(b.id);return json(res,job";
+const updated="if(route==='/api/board'&&req.method==='POST'){const b=await body(req),p=read(b.id);if(b.stills?.length){const d=dir(p.id),stillsDir=path.join(d,'assets','storyboard');fs.mkdirSync(stillsDir,{recursive:true});const board=boardFrom(p);for(let i=0;i<p.scenes.length;i++){const scene=p.scenes[i],ss=b.stills.find(x=>x.id===scene.id);if(!ss)continue;const data=Buffer.from(ss.data,'base64');if(data.length>2000000||data[0]!==255||data[1]!==216)throw Error('Invalid board still');const name='studio-board-'+scene.id;fs.writeFileSync(path.join(stillsDir,name+'.jpg'),data);board.scenes[i].use=[{id:name,x:0,y:0,w:1}]}atomic(path.join(d,'board.json'),JSON.stringify(board,null,2));}return json(res,job";
+if(!s.includes(old))throw Error('Board route not found');s=s.replace(old,updated);
+s=s.replace("references/direct.md, references/board.md, and references/shots.md","upstream/skills/oil-video/references/direct.md, upstream/skills/oil-video/references/board.md, and upstream/skills/oil-video/references/shots.md");
+fs.writeFileSync(f,s);
