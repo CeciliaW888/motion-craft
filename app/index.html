@@ -6,6 +6,7 @@
     <title>MotionCraft · Motion design</title>
     <link rel="stylesheet" href="/app/style.css" />
     <link rel="stylesheet" href="/app/workbench.css" />
+    <link rel="stylesheet" href="/app/timeline.css" />
   </head>
   <body>
     <header class="topbar">
@@ -54,6 +55,12 @@
             <h2>Storyboard</h2></span
           ><button id="addScene" class="icon" title="Add scene">＋</button>
         </div>
+        <button
+          id="removeScene"
+          title="Delete the selected scene after confirmation"
+        >
+          Delete scene
+        </button>
         <div id="scenes" class="scene-list"></div>
         <div class="director-box">
           <div class="panel-heading small">
@@ -65,7 +72,7 @@
           <button id="artOpen">Art direction</button>
           <textarea
             id="request"
-            placeholder="Describe a change to the selected layer or scene…"
+            placeholder="Ask a question or describe an edit…"
           ></textarea
           ><select id="scope" aria-label="AI editing scope">
             <option value="object">Selected layer</option>
@@ -75,6 +82,11 @@
           <div id="scopeDisplay" class="scope">Scope: current project</div>
           <button id="briefBtn">Save agent brief</button
           ><button id="agentBtn" class="primary full">Run AI agent</button>
+          <div id="agentAnswer" role="status" hidden>
+            <strong>AI answer</strong>
+            <p></p>
+            <button id="dismissAnswer">Dismiss</button>
+          </div>
           <div id="proposal" hidden>
             <div id="proposalSummary"></div>
             <div id="changes"></div>
@@ -89,7 +101,12 @@
         <div class="canvas-toolbar">
           <div class="seg">
             <button id="designMode" class="active">Design</button
-            ><button id="previewMode">Preview</button>
+            ><button
+              id="previewMode"
+              title="Show the animation at the playhead. Press Play to watch."
+            >
+              Preview
+            </button>
           </div>
           <span id="sceneCaption" class="canvas-caption"></span
           ><button id="undo" title="Undo">↶</button
@@ -141,8 +158,34 @@
           </div>
         </div>
         <div class="transport">
-          <button id="play" class="play">▶</button
-          ><span id="timeLabel">0.00 / 0.00</span
+          <div class="playback">
+            <button
+              id="play"
+              class="play"
+              aria-label="Play"
+              title="Play (Space)"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  class="playIcon"
+                  d="M7 4.8Q7 3.4 8.3 4.1L20 11.1Q21.3 12 20 12.9L8.3 19.9Q7 20.6 7 19.2Z"
+                />
+                <g class="pauseIcon">
+                  <rect x="5" y="4" width="5" height="16" rx="1.2" />
+                  <rect x="14" y="4" width="5" height="16" rx="1.2" />
+                </g>
+              </svg></button
+            ><button
+              id="stop"
+              aria-label="Stop and rewind"
+              title="Stop and rewind"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="5" y="5" width="14" height="14" rx="1.8" />
+              </svg>
+            </button>
+          </div>
+          <span id="timeLabel">0.00 / 0.00</span
           ><input
             id="seek"
             aria-label="Seek"
@@ -165,17 +208,51 @@
             hidden
           /><audio id="voice"></audio>
         </div>
-        <section class="timeline">
+        <section class="timeline" id="timeline">
           <div class="timeline-head">
-            <div>
-              <span class="eyebrow">03 / MOTION</span>
-              <h2>Timeline</h2>
-            </div>
-            <button id="reviewComposition">Review frames</button
-            ><span id="timelineSummary" class="quiet"></span>
+            <h2>Timeline</h2>
+            <button id="presets" title="Browse and save motion presets">
+              Presets
+            </button>
+            <button id="reviewComposition">Review frames</button>
+            <span id="timelineSummary" class="quiet"></span>
+            <button id="expandTimeline" aria-pressed="false">Expand</button>
           </div>
           <div id="sceneTrack" class="scene-track"></div>
-          <div id="tracks" class="tracks"></div>
+          <div id="toolsTime">
+            <button id="frameBack" title="Previous frame (,)">‹</button
+            ><input
+              type="number"
+              id="sceneSeconds"
+              aria-label="Scene time in seconds"
+              min="0"
+              step="0.001"
+            /><button id="frameForward" title="Next frame (.)">›</button>
+            <button
+              id="snap"
+              aria-pressed="true"
+              title="Snap to frames, keys and cues. Hold Alt to bypass."
+            >
+              Snap
+            </button>
+            <button
+              id="nudgeBack"
+              title="Move selected layers one frame earlier"
+            >
+              −1f
+            </button>
+            <button
+              id="nudgeForward"
+              title="Move selected layers one frame later"
+            >
+              +1f
+            </button>
+            <span class="spacer"></span>
+            <button id="zoomLess" title="Zoom out">−</button
+            ><button id="zoomReadout" title="Fit timeline">Fit</button
+            ><button id="zoomMore" title="Zoom in">+</button>
+          </div>
+          <div id="trackView"><div id="tracks" class="tracks"></div></div>
         </section>
       </main>
       <aside class="right">

@@ -1,3 +1,7 @@
+import { answer } from "./answer.mjs";
+import { openLibrary } from "./library.mjs";
+import { timeline } from "./strip.mjs";
+import { anchors, clipStart } from "./timing.mjs";
 import { setupArt } from "./art.mjs";
 import { openReview } from "./review.mjs";
 import { openPath } from "./path-editor.mjs";
@@ -170,6 +174,9 @@ async function loadProject(id) {
   if (p && dirty) await save();
   p = await api("/api/project?id=" + encodeURIComponent(id));
   art.reset();
+  $("agentAnswer").hidden = true;
+  multi = [];
+  strip.loadWave(p);
   $("request").value = "";
   history = [];
   redo = [];
@@ -206,7 +213,8 @@ function selectScene(s) {
   render();
   if (mode === "preview") seek(t);
 }
-function selectObject(id) {
+function selectObject(id, add = false) {
+  if (!add) multi = [];
   objectId = id;
   renderInspector();
   renderStage();
@@ -217,6 +225,8 @@ function selectObject(id) {
 function render() {
   safeSelect();
   [W, H] = dimensions(p);
+  $("removeScene").disabled = p.scenes.length === 1;
+  $("removeScene").title = "Delete “" + scene().title + "” after confirmation";
   $("ratio").value = p.ratio;
   $("canvasSize").textContent = W + " × " + H;
   t = clamp(t, 0, total() - 0.001);
@@ -238,6 +248,7 @@ function render() {
   $("previewMode").classList.toggle("active", mode === "preview");
 }
 function timeLabel() {
+  strip.updateClock(t - startOf(scene()), playing);
   $("tracks").style.setProperty(
     "--time",
     clamp(((t - startOf(scene())) / scene().duration) * 100, 0, 100) + "%",
@@ -475,7 +486,9 @@ function renderInspector() {
     field("Visual intent", "scene.see", s.see, "textarea", true) +
     field("Motion direction", "scene.move", s.move, "textarea", true) +
     field("Carry forward", "scene.keep", s.keep, "text", true) +
-    '</div><div class="row"><button id="duplicateScene">Duplicate</button><button id="deleteScene">Delete</button></div><h3>Camera cues</h3><div id="cameraList">' +
+    '</div><div class="row"><button id="duplicateScene">Duplicate</button><button id="deleteScene" ' +
+    (p.scenes.length === 1 ? "disabled" : "") +
+    '>Delete scene</button></div><h3>Camera cues</h3><div id="cameraList">' +
     (s.camera || [])
       .map(
         (c) =>
@@ -511,7 +524,7 @@ function renderLayers() {
     .map(
       (a) =>
         '<div class="layer ' +
-        (a.id === objectId ? "active" : "") +
+        (picks().includes(a.id) ? "active" : "") +
         '" data-layer="' +
         a.id +
         '"><span>' +
@@ -537,6 +550,96 @@ function renderLayers() {
     )
     .join("");
 }
+let multi = [],
+  multiScene = null;
+function picks() {
+  if (multiScene !== sceneId || !objectId || !multi.includes(objectId))
+    multi = [];
+  multi = multi.filter((id) => scene().objects.some((a) => a.id === id));
+  return multi.length ? [...multi] : objectId ? [objectId] : [];
+}
+function selectTrack(id, event) {
+  if (event.ctrlKey || event.metaKey || event.shiftKey) {
+    const old = picks();
+    multiScene = sceneId;
+    multi = old.includes(id) ? old.filter((x) => x !== id) : [...old, id];
+    selectObject(multi.at(-1) || null, true);
+    status(
+      multi.length +
+        " selected for timing · Inspector and AI use the active layer",
+    );
+  } else selectObject(id);
+}
+function removeScene() {
+  const s = scene();
+  if (p.scenes.length <= 1) return;
+  if (!confirm("Delete scene “" + s.title + "”? You can undo this edit."))
+    return;
+  pause();
+  change(() => {
+    const index = p.scenes.indexOf(s);
+    p.scenes.splice(index, 1);
+    const next = p.scenes[Math.min(index, p.scenes.length - 1)];
+    sceneId = next.id;
+    t = startOf(next);
+    objectId = null;
+    multi = [];
+  });
+}
+$("removeScene").onclick = removeScene;
+const strip = timeline({
+  current: () => ({
+    scene: scene(),
+    local: t - startOf(scene()),
+    start: startOf(scene()),
+    ids: picks(),
+  }),
+  seekLocal(local) {
+    pause();
+    if (mode !== "preview") {
+      mode = "preview";
+      render();
+    }
+    seek(startOf(scene()) + clamp(local, 0, scene().duration - 0.001));
+    if (obj()) renderInspector();
+  },
+  select: selectTrack,
+  move(layers) {
+    pause();
+    change(() => {
+      for (const layer of layers)
+        Object.assign(
+          scene().objects.find((a) => a.id === layer.id),
+          layer,
+        );
+    });
+  },
+  pause,
+  notify: status,
+});
+$("quality").addEventListener("change", renderTracks);
+$("presets").onclick = () => {
+  pause();
+  openLibrary(
+    p,
+    scene(),
+    picks(),
+    objectId,
+    t - startOf(scene()),
+    (s, ids, at) => {
+      change(() => {
+        p.scenes[p.scenes.indexOf(scene())] = s;
+        multi = [...ids];
+        multiScene = sceneId;
+        objectId = ids.at(-1);
+        t = startOf(s) + at;
+        mode = "preview";
+      });
+      seek(t);
+      status("Motion applied · edit its keys or undo");
+    },
+  );
+};
 function renderTracks() {
   let s = scene();
   $("timelineSummary").textContent =
@@ -595,10 +698,27 @@ function renderTracks() {
       ? '<div class="track"><div class="track-name">♪ Narration</div><div class="track-lane"><div class="clip audio" style="left:0;width:100%"></div></div></div>'
       : "") +
     rows;
+  strip.decorate();
+  $("nudgeBack").disabled = $("nudgeForward").disabled = !picks().length;
 }
+let playbackId = 0;
+function playState(label) {
+  const btn = $("play");
+  btn.classList.toggle("playing", playing);
+  btn.title = label + " (Space)";
+  btn.setAttribute("aria-label", label);
+}
+$("stop").onclick = () => {
+  pause();
+  mode = "preview";
+  seek(0);
+  render();
+  seek(0);
+};
 function pause() {
+  playbackId++;
   playing = false;
-  $("play").textContent = "▶";
+  playState("Play");
   $("voice").pause();
 }
 function refreshFrame() {
@@ -630,6 +750,7 @@ function seek(q) {
     syncScope();
     renderSceneList();
     renderTracks();
+    timeLabel();
     renderInspector();
     renderLayers();
     $("sceneCaption").textContent = s.title;
@@ -662,7 +783,8 @@ async function play() {
   if (mode !== "preview" || dirty) await preview();
   if (t >= total() - 0.1) t = 0;
   playing = true;
-  $("play").textContent = "Ⅱ";
+  const run = ++playbackId;
+  playState("Pause");
   const start = performance.now(),
     from = t;
   if (p.voice) {
@@ -672,7 +794,7 @@ async function play() {
       .catch(() => {});
   }
   function tick(now) {
-    if (!playing) return;
+    if (!playing || run !== playbackId) return;
     let q = from + (now - start) / 1000;
     if (q >= total()) {
       seek(total() - 0.001);
@@ -733,7 +855,7 @@ $("layers").onclick = (e) => {
     return;
   }
   const el = e.target.closest("[data-layer]");
-  if (el) selectObject(el.dataset.layer);
+  if (el) selectTrack(el.dataset.layer, e);
 };
 $("clearSelection").onclick = () => selectObject(null);
 function clamp(n, min, max) {
@@ -823,16 +945,7 @@ $("inspector").onclick = (e) => {
       t = startOf(q);
       objectId = null;
     });
-  if (
-    k === "deleteScene" &&
-    p.scenes.length > 1 &&
-    confirm("Remove this scene?")
-  )
-    change(() => {
-      p.scenes = p.scenes.filter((x) => x.id !== s.id);
-      sceneId = p.scenes[0].id;
-      objectId = null;
-    });
+  if (k === "deleteScene") removeScene();
   if (k === "focusObj" && a)
     change(() => {
       (s.camera ??= []).push({
@@ -968,6 +1081,7 @@ $("designStage").addEventListener("pointerdown", (e) => {
   let a = scene().objects.find((x) => x.id === el.dataset.object);
   if (!a) return;
   let resize = !!e.target.closest("[data-resize]");
+  multi = [];
   objectId = a.id;
   renderInspector();
   renderLayers();
@@ -998,7 +1112,11 @@ window.addEventListener("pointermove", (e) => {
     drag.moved = true;
     const n =
       drag.at + ((e.clientX - drag.startX) * scene().duration) / drag.width;
-    const dest = clamp(Math.round(n * 1000) / 1000, drag.min, drag.max);
+    const dest = clamp(
+      strip.snap(n, drag.targets, drag.width, e.altKey),
+      drag.min,
+      drag.max,
+    );
     drag.key.time = dest;
     drag.el.style.left = (100 * dest) / scene().duration + "%";
     drag.el.title = dest.toFixed(3) + "s";
@@ -1007,9 +1125,9 @@ window.addEventListener("pointermove", (e) => {
     return;
   }
   if (drag.kind === "clip") {
-    let delta = ((e.clientX - drag.startX) / drag.width) * scene().duration;
-    drag.a.at = clamp(drag.at + delta, 0, scene().duration);
-    drag.el.style.left = (100 * drag.a.at) / scene().duration + "%";
+    if (Math.abs(e.clientX - drag.startX) < 2 && !drag.moved) return;
+    drag.moved = true;
+    strip.dragClip(drag, e);
     return;
   }
   let a = drag.a,
@@ -1057,6 +1175,7 @@ $("tracks").addEventListener("pointerdown", (e) => {
     const i = a.keys.findIndex((k) => k.time === +mark.dataset.point);
     if (i < 0) return;
     const key = a.keys[i];
+    multi = [];
     objectId = a.id;
     syncScope();
     const min = i ? a.keys[i - 1].time + 0.0001 : 0,
@@ -1064,6 +1183,7 @@ $("tracks").addEventListener("pointerdown", (e) => {
     if (min > max) return;
     drag = {
       kind: "key",
+      targets: anchors(scene(), [a.id], t - startOf(scene())),
       before: clone(p),
       key,
       at: key.time,
@@ -1078,17 +1198,34 @@ $("tracks").addEventListener("pointerdown", (e) => {
   }
   const el = e.target.closest("[data-clip]");
   if (!el) return;
-  let a = scene().objects.find((x) => x.id === el.dataset.clip);
-  if (!a || ancestorLocked(scene(), a)) return;
+  const a = scene().objects.find((x) => x.id === el.dataset.clip);
+  if (!a) return;
+  pause();
+  if (e.ctrlKey || e.shiftKey || e.metaKey) {
+    selectTrack(a.id, e);
+    e.preventDefault();
+    return;
+  }
+  if (!picks().includes(a.id)) multi = [];
   objectId = a.id;
   syncScope();
+  const ids = picks();
+  if (
+    scene().objects.some(
+      (o) => ids.includes(o.id) && ancestorLocked(scene(), o),
+    )
+  ) {
+    selectObject(a.id);
+    status("Deselect locked layers before moving.");
+    return;
+  }
   drag = {
     before: clone(p),
-    a,
-    el,
+    ids,
     startX: e.clientX,
     width: el.parentElement.clientWidth,
-    at: a.at,
+    at: clipStart(a),
+    targets: anchors(scene(), ids, t - startOf(scene())),
     kind: "clip",
   };
   renderInspector();
@@ -1149,6 +1286,11 @@ window.addEventListener("keydown", (e) => {
     e.preventDefault();
     redoFn();
   }
+  if (e.key === "," || e.key === ".") {
+    e.preventDefault();
+    strip.step(e.key === "," ? -1 : 1);
+    return;
+  }
   if (e.code === "Space") {
     e.preventDefault();
     play().catch((e) => status(e.message));
@@ -1203,7 +1345,9 @@ $("importFile").onchange = async (e) => {
     e.target.value = "";
   }
 };
+$("dismissAnswer").onclick = () => ($("agentAnswer").hidden = true);
 function openJob(j) {
+  if (j.kind === "agent") $("agentAnswer").hidden = true;
   job = j;
   $("jobLog").textContent = j.log || "Starting " + j.kind + "…";
   $("jobResult").innerHTML = "";
@@ -1233,9 +1377,21 @@ async function poll(jid) {
       $("jobLog").textContent = "Cancelled";
       return;
     }
+    const reply = answer(j);
+    if (reply) {
+      if (j.project === p.id) {
+        $("agentAnswer").querySelector("p").textContent = reply;
+        $("agentAnswer").hidden = false;
+        $("agentAnswer").scrollIntoView({ block: "nearest" });
+        $("jobLog").textContent = reply;
+        status("AI answered · no changes made");
+      }
+      return;
+    }
     if (j.status === "failed") {
       status(j.kind + " failed · see log");
-      $("jobDialog").showModal();
+      if (!$("jobDialog").open) $("jobDialog").showModal();
+      $("jobLog").scrollTop = $("jobLog").scrollHeight;
       return;
     }
     status(j.kind + " complete");
@@ -1373,7 +1529,7 @@ async function requestAgent(run) {
       projectId = p.id,
       direction = art.payload();
     if (run && !request) {
-      status("Describe the desired change first.");
+      status("Ask a question or describe a change first.");
       $("request").focus();
       return;
     }

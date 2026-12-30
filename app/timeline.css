@@ -1,0 +1,378 @@
+.playback {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 14px;
+  background: #101012;
+  box-shadow: inset 0 1px #ffffff0f;
+  flex-shrink: 0;
+}
+.playback button,
+.transport .playback button.play {
+  padding: 0;
+  display: grid;
+  place-items: center;
+  color: var(--text);
+  background: transparent;
+  border-radius: 11px;
+  width: 32px;
+  height: 30px;
+  box-shadow: none;
+}
+.transport .playback button.play {
+  background: #34353c;
+}
+.playback button svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+  pointer-events: none;
+}
+.playback button#stop {
+  color: #c6c7d1;
+}
+.playback button#stop:hover,
+.transport .playback button.play:hover {
+  background: #464753;
+  color: white;
+}
+#play .pauseIcon,
+#play.playing .playIcon {
+  display: none;
+}
+#play.playing .pauseIcon {
+  display: block;
+}
+.transport .playback button.play.playing {
+  background: var(--accent);
+  color: #17171a;
+}
+#removeScene {
+  font-size: 11px;
+  color: #c6c7d1;
+  padding: 4px 9px;
+  align-self: flex-start;
+  margin: -6px 0 6px 14px;
+  background: transparent;
+  box-shadow: none;
+}
+#removeScene:not(:disabled):hover,
+#deleteScene:hover {
+  background: #462e35;
+  color: #ffd7d8;
+}
+#agentAnswer {
+  margin-top: 9px;
+  border-radius: 10px;
+  padding: 10px;
+  background: #212431;
+}
+#agentAnswer p {
+  white-space: pre-wrap;
+  font-size: 13px;
+  color: var(--text);
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+#timeline {
+  height: clamp(228px, 32vh, 390px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#timeline.expanded {
+  height: clamp(260px, 49vh, 660px);
+}
+.timeline-head {
+  gap: 6px;
+  justify-content: start;
+  padding: 8px 12px 4px;
+  flex-wrap: wrap;
+}
+.timeline-head h2 {
+  font-size: 17px;
+  letter-spacing: -0.4px;
+  margin-right: 6px;
+}
+.timeline-head button,
+#toolsTime button,
+#timeline #reviewComposition {
+  font-size: 11px;
+  padding: 5px 9px;
+  border-radius: 7px;
+}
+#presets,
+#timeline button[aria-pressed="true"],
+#libItems button[aria-pressed="true"] {
+  background: #313951;
+  color: #c9d5ff;
+}
+#timelineSummary {
+  margin-left: auto;
+  font-size: 10px;
+}
+#sceneTrack {
+  flex: none;
+  height: 32px;
+  overflow-x: auto;
+  padding: 2px 12px;
+  scrollbar-width: thin;
+}
+#toolsTime {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 12px;
+  overflow-x: auto;
+  flex: none;
+}
+#toolsTime button {
+  min-width: 26px;
+  height: 25px;
+  font-variant-numeric: tabular-nums;
+}
+#toolsTime #sceneSeconds {
+  width: 76px;
+  min-width: 66px;
+  height: 25px;
+  padding: 3px 6px;
+  font:
+    12px Consolas,
+    monospace;
+  color: #e2e7fc;
+  text-align: center;
+}
+#trackView {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #555661 transparent;
+}
+#tracks {
+  padding: 0 11px 8px;
+  width: max-content;
+  min-width: 100%;
+  position: relative;
+}
+#tracks .track {
+  grid-template-columns: var(--label) var(--lane);
+  gap: 0;
+}
+#tracks .track-name {
+  position: sticky;
+  left: 0;
+  background: #1a1a1d;
+  z-index: 3;
+  height: 100%;
+  padding: 4px 8px 3px 0;
+  box-shadow: -12px 0 #1a1a1d;
+}
+#tracks .track-name[data-pick] {
+  cursor: pointer;
+}
+#tracks .track-name.chosen,
+#tracks .track-name[data-pick]:hover {
+  color: var(--accent);
+  font-weight: 650;
+}
+#tracks .track-lane {
+  cursor: crosshair;
+  touch-action: none;
+  background: repeating-linear-gradient(
+    to right,
+    #ffffff09 0 1px,
+    transparent 1px var(--tick)
+  );
+}
+#tracks .track-lane:after {
+  z-index: 1;
+}
+#tracks .clip {
+  min-width: 1px;
+}
+#tracks .rulerRow {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: #1a1a1d;
+  min-height: 20px;
+  font:
+    10px Consolas,
+    monospace;
+  color: #aeb0be;
+}
+.rulerRow .track-name {
+  font-size: 10px;
+}
+.ruler {
+  overflow: hidden;
+}
+.ruler span {
+  position: absolute;
+  padding: 2px 4px;
+  box-shadow: inset 1px 0 #ffffff38;
+  line-height: 16px;
+  pointer-events: none;
+}
+#waveform {
+  background: #322f42;
+  display: block;
+  width: 100%;
+  height: 20px;
+  border-radius: 4px;
+}
+#tracks .point {
+  touch-action: none;
+  cursor: ew-resize;
+}
+#library {
+  width: min(930px, 95vw);
+}
+.libBody {
+  display: grid;
+  grid-template-columns: 178px minmax(0, 1fr);
+  gap: 18px;
+  margin-top: 14px;
+}
+#libItems {
+  max-height: min(62vh, 520px);
+  overflow: auto;
+  scrollbar-width: thin;
+  padding-right: 6px;
+}
+#libItems h3 {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+  text-transform: uppercase;
+  padding: 10px 4px 6px;
+}
+#libItems button {
+  display: block;
+  text-align: left;
+  width: 100%;
+  background: transparent;
+  box-shadow: none;
+  padding: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#libItems button:hover {
+  background: #323338;
+}
+.libStage {
+  border-radius: 12px;
+  background: #101012;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  margin: 12px 0;
+  height: clamp(155px, 34vh, 340px);
+}
+.libStage iframe {
+  display: block;
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  border: none;
+  pointer-events: none;
+}
+.libRow,
+.libFields {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#libSeek {
+  flex: 1;
+  min-width: 40px;
+  accent-color: var(--accent);
+}
+#libTime {
+  font:
+    12px Consolas,
+    monospace;
+  min-width: 50px;
+}
+.libFields {
+  margin: 14px 0 6px;
+}
+.libBody label {
+  font-size: 12px;
+  color: #c7c7d0;
+}
+.libFields label {
+  flex: 1;
+  min-width: 0;
+}
+.libBody :is(select, input[type="number"]) {
+  margin-top: 6px;
+}
+#libApply {
+  margin-left: auto;
+}
+#libMessage {
+  min-height: 48px;
+  font-size: 12px;
+  color: var(--muted);
+  padding: 6px 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1100px) {
+  #timelineSummary {
+    display: none;
+  }
+  .timeline-head #expandTimeline {
+    margin-left: auto;
+  }
+}
+@media (max-width: 880px) {
+  #removeScene {
+    justify-self: start;
+  }
+  #timeline {
+    height: 275px;
+  }
+  #timeline.expanded {
+    height: 405px;
+  }
+  .center:has(#timeline.expanded) {
+    min-height: 800px;
+  }
+  #toolsTime {
+    padding: 5px;
+    gap: 2px;
+  }
+  #toolsTime button {
+    padding: 4px 6px;
+  }
+}
+@media (max-width: 700px) {
+  .libBody {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  #libItems {
+    display: flex;
+    gap: 4px;
+    overflow: auto;
+  }
+  #libItems h3 {
+    display: none;
+  }
+  .libRow {
+    flex-wrap: wrap;
+  }
+  #libItems button {
+    flex: none;
+    width: auto;
+  }
+  .libStage {
+    height: 24vh;
+  }
+  #library {
+    padding: 14px;
+  }
+}
