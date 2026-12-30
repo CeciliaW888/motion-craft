@@ -254,11 +254,11 @@ function agentBrief(p, request, scope) {
       ". Object scope permits only edit. Never unlock layers. Each change is {kind,sceneId,objectId,properties}. properties is a JSON-encoded object of changed fields. Use empty objectId for scene operations. Use unique ids of letters numbers _ and -.",
     "edit or add layers using " +
       layerFields.join(", ") +
-      ". add also requires type text, card, note, image, arrow, circle, shape or group. remove uses {}. scene and addScene support " +
+      ". add also requires type text, card, note, image, arrow, circle, shape, path or group. remove uses {}. scene and addScene support " +
       sceneFields.join(", ") +
       ". Never assume assets exist. Scene-local times in seconds. Canvas " +
       dimensions(p).join(" x ") +
-      ". Parent means a group with local coordinates. Motion one of none, stack, grow, draw, flip, drop. Keys are sorted {time,dx,dy,angle,scale,opacity,ease}, offset in px, angle in degrees, ease linear, smooth, ease-in, ease-out or hold. Use in/out for visibility. Colors #RRGGBB.",
+      ". Parent means a group with local coordinates. Motion one of none, stack, grow, draw, flip, drop. Keys are sorted {time,dx,dy,angle,scale,opacity,ease}, offset in px, angle in degrees, ease linear, smooth, ease-in, ease-out, hold or bezier. With bezier supply curve:[x1,y1,x2,y2] on the incoming key, with x in [0,1] and y in [-2,3]. Optional independent curves:{dx:[...]} use the same convention. For paths use strokeWidth 0-160, filled boolean, contours:[{closed:false,points:[[x,y],[x,y,inX,inY,outX,outY]]}]. Coordinates and handles are absolute thousandths of layer width and height. Use color for stroke, fill for interior, and optional reveal 0-1 on keys to trace a line. Use in/out for visibility. Colors #RRGGBB.",
     "Request: " + request,
     "Context: " + JSON.stringify(context),
   ].join("\n\n");
@@ -737,7 +737,11 @@ const server = http.createServer(async (req, res) => {
           {
             cwd: root,
             input: brief,
-            meta: { revision: p.revision, scope },
+            meta: {
+              revision: p.revision,
+              scope,
+              request: b.request.slice(0, 4000),
+            },
             onDone: (j) => {
               if (read(p.id).revision !== p.revision)
                 throw Error("Project changed during generation");

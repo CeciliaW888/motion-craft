@@ -1,0 +1,232 @@
+.workbench {
+  width: min(900px, 94vw);
+  padding: 22px 25px;
+  max-height: 92vh;
+  overflow: auto;
+}
+.workbench header {
+  margin-bottom: 20px;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+.workbench .actions,
+.review-controls {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.workbench .actions select {
+  flex: 1;
+}
+.workbench aside .actions button {
+  flex: 1;
+  font-size: 12px;
+  padding: 7px;
+}
+.workbench aside {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+.workbench aside h3 {
+  font-size: 12px;
+  color: var(--accent);
+  letter-spacing: 0.25px;
+  margin-top: 6px;
+}
+.workbench label {
+  font-size: 12px;
+  color: #bfcecd;
+}
+.workbench label input,
+.workbench label select {
+  margin-top: 5px;
+}
+.workbench input[type="checkbox"] {
+  accent-color: var(--accent);
+}
+.workbench .pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  align-items: center;
+}
+.workbench .pair > * {
+  min-width: 0;
+}
+.workbench .hint,
+.review-note {
+  color: #a9bdbd;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.path-layout,
+.curve-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 222px;
+  gap: 24px;
+}
+.workbench svg {
+  width: 100%;
+  touch-action: none;
+  user-select: none;
+  border-radius: 9px;
+  background: #101719;
+  display: block;
+  margin-bottom: 12px;
+}
+#pathCanvas {
+  height: clamp(315px, 54vh, 535px);
+  cursor: crosshair;
+  background:
+    radial-gradient(#3c4a50 1px, transparent 1px) 0 0/15px 15px,
+    #101719;
+}
+.workbench [data-anchor],
+.workbench [data-control],
+.workbench [data-handle] {
+  cursor: grab;
+}
+#pathMessage {
+  color: #ffd089;
+}
+#curveGraph text {
+  font:
+    11px "Segoe UI",
+    sans-serif;
+  fill: #9ab1b2;
+}
+#curvePresets {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+#curvePresets button {
+  font-size: 12px;
+  padding: 7px;
+}
+#curvePlayhead {
+  flex: 1;
+  accent-color: var(--accent);
+}
+#curveValue {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.probe {
+  height: 4px;
+  background: #435153;
+  position: relative;
+  margin: 30px 12px;
+}
+.probe i {
+  background: var(--accent);
+  display: block;
+  border-radius: 50%;
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 20px;
+  height: 20px;
+}
+.point {
+  touch-action: none;
+  cursor: ew-resize;
+}
+#addPath,
+.keys #openCurve {
+  color: var(--accent);
+}
+#compareTime {
+  accent-color: var(--accent);
+}
+@media (max-width: 740px) {
+  .workbench {
+    padding: 14px;
+  }
+  .path-layout,
+  .curve-layout {
+    grid-template-columns: 1fr;
+  }
+  .workbench header {
+    margin-bottom: 10px;
+  }
+  .workbench aside {
+    max-width: 100%;
+  }
+}
+
+#comparison {
+  max-height: 93vh;
+  overflow: auto;
+}
+#versions iframe {
+  flex: none;
+  background: #111719;
+}
+.review-controls {
+  margin: 10px 0;
+}
+.review-controls output {
+  font-variant-numeric: tabular-nums;
+}
+#downloadReview {
+  margin-left: auto;
+}
+#reviewCount {
+  color: var(--accent);
+}
+#reviewFlags {
+  max-height: 108px;
+  overflow: auto;
+  margin: 10px 0;
+}
+#reviewFlags button {
+  font-size: 12px;
+  margin: 2px;
+  background: #273335;
+}
+#reviewFlags .review-note {
+  margin-top: 8px;
+}
+#reviewTools summary {
+  cursor: pointer;
+  padding: 8px;
+  color: var(--accent);
+}
+.rubric {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin: 10px auto;
+}
+.rubric label {
+  font-size: 12px;
+  color: #d1dddb;
+}
+.rubric select {
+  margin-top: 6px;
+}
+#reviewNotes {
+  width: 100%;
+}
+#reviewComposition {
+  padding: 6px 11px;
+  font-size: 12px;
+}
+
+#designStage .obj.path,
+#designStage .obj.path svg {
+  pointer-events: none;
+}
+#designStage .obj.path [data-ink] {
+  pointer-events: visiblePainted;
+  cursor: move;
+}
+#designStage .obj.path .resize-handle {
+  pointer-events: auto;
+}
+#versions {
+  transition: opacity 0.14s ease;
+}

@@ -1,3 +1,6 @@
+import { openReview } from "./review.mjs";
+import { openPath } from "./path-editor.mjs";
+import { openCurve } from "./curve-editor.mjs";
 import { setToken, exportBrowser, boardStills } from "./browser-export.mjs";
 import {
   dimensions,
@@ -435,7 +438,23 @@ function renderInspector() {
       '</div><div class="row"><button id="carry">Copy to next scene</button></div></div>';
     $("inspector")
       .querySelector(".form-section h3")
-      .insertAdjacentHTML("afterend", keyEditor(a));
+      .insertAdjacentHTML(
+        "afterend",
+        (a.type === "path"
+          ? '<div class="row"><button id="editPath">Edit path</button><button id="tracePath">Trace stroke</button></div>'
+          : "") + keyEditor(a),
+      );
+    if (a.type === "path") {
+      for (const name of ["sub", "radius", "fontSize", "align", "weight"])
+        $("inspector")
+          .querySelector('[data-field="' + name + '"]')
+          .closest(".field")
+          .remove();
+      $("inspector")
+        .querySelector('[data-field="text"]')
+        .closest(".field")
+        .querySelector("label").textContent = "Layer name";
+    }
     return;
   }
   $("inspector").innerHTML =
@@ -502,6 +521,7 @@ function renderLayers() {
           circle: "○",
           group: "▣",
           shape: "◆",
+          path: "✎",
         }[a.type] +
         "</span><b>" +
         (a.parent ? "↳ " : "") +
@@ -863,6 +883,30 @@ function add(type, opts = {}) {
     objectId = a.id;
   });
 }
+$("addPath").onclick = () => {
+  pause();
+  const w = Math.min(W * 0.72, 920),
+    h = Math.min(H * 0.63, w * 0.68);
+  const a = makeObject("draft", "path", {
+    text: "Vector path",
+    w,
+    h,
+    x: (W - w) / 2,
+    y: (H - h) / 2,
+    radius: 0,
+    motion: "none",
+    at: 0,
+    filled: false,
+    strokeWidth: 12,
+    fill: "#a4ebcd",
+    color: "#267d69",
+    contours: [{ closed: false, points: [] }],
+  });
+  openPath(a, (values) => {
+    const { id, type, ...rest } = a;
+    add(type, { ...rest, ...values });
+  });
+};
 $("addShape").onclick = () => add("shape", { text: "", motion: "none", at: 0 });
 $("addCircle").onclick = () =>
   add("circle", { text: "", w: 240, h: 240, motion: "grow" });
@@ -946,6 +990,19 @@ $("designStage").addEventListener("pointerdown", (e) => {
 });
 window.addEventListener("pointermove", (e) => {
   if (!drag) return;
+  if (drag.kind === "key") {
+    if (Math.abs(e.clientX - drag.startX) < 2 && !drag.moved) return;
+    drag.moved = true;
+    const n =
+      drag.at + ((e.clientX - drag.startX) * scene().duration) / drag.width;
+    const dest = clamp(Math.round(n * 1000) / 1000, drag.min, drag.max);
+    drag.key.time = dest;
+    drag.el.style.left = (100 * dest) / scene().duration + "%";
+    drag.el.title = dest.toFixed(3) + "s";
+    t = startOf(scene()) + Math.min(scene().duration - 0.001, dest);
+    timeLabel();
+    return;
+  }
   if (drag.kind === "clip") {
     let delta = ((e.clientX - drag.startX) / drag.width) * scene().duration;
     drag.a.at = clamp(drag.at + delta, 0, scene().duration);
@@ -966,8 +1023,10 @@ window.addEventListener("pointermove", (e) => {
 });
 function finishDrag(e) {
   if (!drag) return;
-  const { before } = drag;
+  const { before, kind, at, key } = drag;
   drag = null;
+  if (kind === "key" && e.type !== "pointercancel")
+    t = startOf(scene()) + Math.min(scene().duration - 0.001, key.time);
   if (e.type === "pointercancel") p = before;
   try {
     validate(p);
@@ -982,10 +1041,38 @@ function finishDrag(e) {
     status(err.message);
   }
   render();
+  if (kind === "key") seek(t);
 }
 window.addEventListener("pointerup", finishDrag);
 window.addEventListener("pointercancel", finishDrag);
 $("tracks").addEventListener("pointerdown", (e) => {
+  const mark = e.target.closest("[data-point]");
+  if (mark) {
+    pause();
+    const a = scene().objects.find((o) => o.id === mark.dataset.layerId);
+    if (!a || ancestorLocked(scene(), a)) return;
+    const i = a.keys.findIndex((k) => k.time === +mark.dataset.point);
+    if (i < 0) return;
+    const key = a.keys[i];
+    objectId = a.id;
+    syncScope();
+    const min = i ? a.keys[i - 1].time + 0.0001 : 0,
+      max = a.keys[i + 1] ? a.keys[i + 1].time - 0.0001 : scene().duration;
+    if (min > max) return;
+    drag = {
+      kind: "key",
+      before: clone(p),
+      key,
+      at: key.time,
+      min,
+      max,
+      el: mark,
+      width: mark.parentElement.clientWidth,
+      startX: e.clientX,
+    };
+    e.preventDefault();
+    return;
+  }
   const el = e.target.closest("[data-clip]");
   if (!el) return;
   let a = scene().objects.find((x) => x.id === el.dataset.clip);
@@ -1009,7 +1096,10 @@ $("tracks").onclick = (e) => {
   const mark = e.target.closest("[data-point]");
   if (mark) {
     pause();
-    seek(startOf(scene()) + Number(mark.dataset.point));
+    seek(
+      startOf(scene()) +
+        Math.min(scene().duration - 0.001, Number(mark.dataset.point)),
+    );
     selectObject(mark.dataset.layerId);
     return;
   }
@@ -1041,6 +1131,7 @@ function redoFn() {
 $("undo").onclick = undo;
 $("redo").onclick = redoFn;
 window.addEventListener("keydown", (e) => {
+  if (document.querySelector("dialog[open]")) return;
   if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName))
     return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
@@ -1293,6 +1384,11 @@ function renderChanges() {
     )
     .join("");
 }
+function selectedChanges() {
+  return [...$("changes").querySelectorAll(":checked")].map(
+    (el) => proposal.changes[+el.dataset.op],
+  );
+}
 function candidate() {
   if (
     !proposal ||
@@ -1301,39 +1397,22 @@ function candidate() {
     dirty
   )
     throw Error("Project changed. Generate a new proposal.");
-  const ops = [...$("changes").querySelectorAll(":checked")].map(
-    (el) => proposal.changes[+el.dataset.op],
-  );
+  const ops = selectedChanges();
   return applyOperations(p, ops, proposal.scope);
 }
 $("compare").onclick = () => {
   try {
+    pause();
     const after = candidate();
-    $("versions").replaceChildren();
-    $("comparison").showModal();
-    $("compareTime").max = Math.max(
-      total(),
-      after.scenes.reduce((d, s) => d + s.duration, 0),
-    );
-    $("compareTime").value = t;
-    for (const project of [p, after]) {
-      const frame = document.createElement("iframe");
-      frame.title = project === p ? "Before" : "After";
-      frame.style.aspectRatio = W + "/" + H;
-      frame.onload = () =>
-        frame.contentWindow.renderAt?.(+$("compareTime").value);
-      frame.srcdoc = compile(project, "/render/" + p.id + "/");
-      $("versions").append(frame);
-    }
+    openReview(p, after, { ...proposal, changes: selectedChanges() }, t);
   } catch (e) {
     status(e.message);
   }
 };
-$("compareTime").oninput = (e) => {
-  for (const f of $("versions").children)
-    f.contentWindow.renderAt?.(+e.target.value);
+$("reviewComposition").onclick = () => {
+  pause();
+  openReview(p, p, null, t);
 };
-$("doneCompare").onclick = () => $("comparison").close();
 $("briefBtn").onclick = () => requestAgent(false);
 $("agentBtn").onclick = () => requestAgent(true);
 $("applyProposal").onclick = () => {
@@ -1374,7 +1453,11 @@ function markers(a, s) {
     .join("");
 }
 function keyEditor(a) {
-  const time = +clamp(t - startOf(scene()), 0, scene().duration).toFixed(3);
+  const time = +(
+    t - startOf(scene()) >= scene().duration - 0.0011
+      ? scene().duration
+      : clamp(t - startOf(scene()), 0, scene().duration)
+  ).toFixed(3);
   const key = a.keys?.find((k) => Math.abs(k.time - time) < 0.001);
   const value = key || { ...pose(a, time), ease: "smooth", time };
   return (
@@ -1390,6 +1473,7 @@ function keyEditor(a) {
       scale: "Scale",
       angle: "Angle (°)",
       opacity: "Opacity",
+      ...(a.type === "path" ? { reveal: "Stroke progress" } : {}),
     })
       .map(
         ([k, label]) =>
@@ -1413,7 +1497,7 @@ function keyEditor(a) {
           "</option>",
       )
       .join("") +
-    '</select></label></div></div><div class="row"><button id="setKey">Set key</button><button id="deleteKey">Delete key</button></div><div class="keylist">' +
+    '</select></label></div></div><div class="row"><button id="openCurve">Edit easing curve</button></div><div class="row"><button id="setKey">Set key</button><button id="deleteKey">Delete key</button></div><div class="keylist">' +
     (a.keys || [])
       .map(
         (k) =>
@@ -1438,19 +1522,60 @@ $("inspector").addEventListener("click", (e) => {
     renderInspector();
     return;
   }
-  if (k === "setKey" || k === "deleteKey") {
+
+  if (
+    ["openCurve", "editPath", "tracePath", "setKey", "deleteKey"].includes(k)
+  ) {
+    if (ancestorLocked(s, a)) {
+      status("Unlock this layer before editing");
+      return;
+    }
+    pause();
+    if (k === "editPath") {
+      openPath(a, (values) => edit(values));
+      return;
+    }
+    if (k === "tracePath") {
+      const begin = a.in ?? 0,
+        end = a.out ?? s.duration,
+        finish = Math.min(end, begin + 1.5);
+      const keys = clone(a.keys ?? []);
+      for (const time of [begin, finish]) {
+        if (!keys.some((key) => key.time === time))
+          keys.push({ ...pose(a, time), time, ease: "smooth" });
+      }
+      for (const key of keys)
+        key.reveal = clamp((key.time - begin) / (finish - begin), 0, 1);
+      edit({ keys: keys.sort((x, y) => x.time - y.time) });
+      return;
+    }
     const key = { ease: $("easing").value };
     for (const field of document.querySelectorAll("[data-key-field]"))
       key[field.dataset.keyField] = field.valueAsNumber;
-    const keys = (a.keys || []).filter(
-      (o) => Math.abs(o.time - key.time) >= 0.0005,
-    );
-    if (k === "setKey") keys.push(key);
-    edit({ keys: keys.sort((a, b) => a.time - b.time) });
-    if (Number.isFinite(key.time) && key.time >= 0 && key.time < s.duration) {
-      seek(startOf(s) + key.time);
-      renderInspector();
+    if (!Number.isFinite(key.time) || key.time < 0 || key.time > s.duration) {
+      status("Choose a time inside this scene");
+      return;
     }
+    const previous = a.keys?.find((o) => Math.abs(o.time - key.time) < 0.0005);
+    if (previous?.curves) key.curves = clone(previous.curves);
+    if (key.ease === "bezier")
+      key.curve = previous?.curve || [0.33, 0, 0.67, 1];
+    const commit = (overrides = {}) => {
+      const keys = (a.keys || []).filter((o) => o !== previous);
+      if (k !== "deleteKey") keys.push({ ...key, ...overrides });
+      const time = startOf(scene()) + Math.min(s.duration - 0.001, key.time);
+      edit({ keys: keys.sort((a, b) => a.time - b.time) });
+      seek(time);
+      renderInspector();
+    };
+    if (k === "openCurve") {
+      if (key.time === 0) {
+        status("Choose a time after 0s to edit the incoming curve");
+        return;
+      }
+      openCurve(key, a.type === "path", commit);
+    } else commit();
+    return;
   }
   if (ancestorLocked(s, a)) return;
   if (k === "raise" || k === "lower")
@@ -1506,6 +1631,9 @@ $("inspector").addEventListener("click", (e) => {
                 "align",
                 "radius",
                 "src",
+                "contours",
+                "strokeWidth",
+                "filled",
               ]
                 .filter((f) => a[f] !== undefined)
                 .map((f) => [f, a[f]]),

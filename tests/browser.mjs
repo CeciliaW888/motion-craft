@@ -143,7 +143,7 @@ try {
             kind: "edit",
             sceneId: "s1",
             objectId: "dana",
-            values: { color: "#cc4411" },
+            values: { color: "#cc4411", x: 1850 },
           },
         ],
       },
@@ -151,6 +151,14 @@ try {
   );
   await $("#request").fill("Rename this layer");
   await $("#agentBtn").click();
+  await $("#compare").click();
+  await $("#downloadReview:enabled").waitFor();
+  const flag = $("#reviewFlags button")
+    .filter({ hasText: "Outside frame" })
+    .first();
+  await flag.click();
+  assert.ok(+(await $("#compareTime").inputValue()) > 5);
+  await $("#doneCompare").click();
   await $('[data-op="1"]').uncheck();
   await $("#compare").click();
   await page
@@ -158,6 +166,18 @@ try {
     .locator("[data-object=dana]")
     .getByText("Aster")
     .waitFor({ state: "attached" });
+  await $("#downloadReview:enabled").waitFor();
+  await $("#reviewTools summary").click();
+  await $("[data-score=intent]").selectOption({ label: "Works" });
+  const download = page.waitForEvent("download");
+  await $("#downloadReview").click();
+  const file = await download;
+  const report = JSON.parse(fs.readFileSync(await file.path(), "utf8"));
+  assert.ok(report.result.frames >= 12);
+  assert.equal(report.ratings.intent, "Works");
+  assert.equal(report.changes.length, 1);
+  assert.ok(!report.added.some((f) => f.reason === "Outside frame"));
+  await shot("review");
   await $("#doneCompare").click();
   await $("#applyProposal").click();
   await $("#designStage [data-object=dana]").getByText("Aster").waitFor();
@@ -191,6 +211,102 @@ try {
   await $("#undo").click();
   await $("#undo").click();
   console.log("PASS keyframes, undo, redo and linked layers");
+  await $("#addPath").click();
+  await $("#pathCanvas").waitFor();
+  const box = await $("#pathCanvas").boundingBox();
+  const place = (x, y) =>
+    page.mouse.move(box.x + box.width * x, box.y + box.height * y, {
+      steps: 4,
+    });
+  for (const [x, y] of [
+    [0.15, 0.6],
+    [0.4, 0.3],
+    [0.7, 0.7],
+    [0.85, 0.4],
+  ]) {
+    await place(x, y);
+    await page.mouse.down();
+    await place(x + 0.045, y + 0.04);
+    await page.mouse.up();
+  }
+  assert.equal(await $("[data-anchor]").count(), 4);
+  await $('[data-anchor="1"]').click();
+  await $("#splitPoint").click();
+  assert.equal(await $("[data-anchor]").count(), 5);
+  await $("#pathUndo").click();
+  assert.equal(await $("[data-anchor]").count(), 4);
+  await $("#pathClosed").check();
+  await $("#pathFilled").check();
+  await shot("vector");
+  await $("#pathApply").click();
+  const pathEl = $("#designStage .obj.path");
+  await pathEl.waitFor();
+  const vectorId = await pathEl.getAttribute("data-object");
+  assert.match(await pathEl.locator("path").getAttribute("d"), / C.* Z$/);
+  await $("#editPath").click();
+  await $("#pathClosed").uncheck();
+  await $("#pathFilled").uncheck();
+  await $("#pathApply").click();
+  await $("#tracePath").click();
+  await $('.keylist [data-jump="1.5"]').click();
+  await $("#openCurve").click();
+  await $("#curvePresets").getByText("Spring").click();
+  const handle = await $('[data-control="1"]').boundingBox();
+  await page.mouse.move(
+    handle.x + handle.width / 2,
+    handle.y + handle.height / 2,
+  );
+  await page.mouse.down();
+  await page.mouse.move(handle.x + 35, handle.y + 45, { steps: 3 });
+  await page.mouse.up();
+  assert.ok(+(await $("#cx1").inputValue()) > 0.25);
+  await $("#curveChannel").selectOption("reveal");
+  await $("#curvePresets").getByText("Accelerate").click();
+  await shot("curve");
+  await $("#curveApply").click();
+  const diamond = $('[data-layer-id="' + vectorId + '"][data-point="1.5"]');
+  await diamond.scrollIntoViewIfNeeded();
+  const center = await diamond.boundingBox();
+  await page.mouse.move(
+    center.x + center.width / 2,
+    center.y + center.height / 2,
+  );
+  await page.mouse.down();
+  await page.mouse.move(center.x + 50, center.y + center.height / 2, {
+    steps: 5,
+  });
+  await page.mouse.up();
+  const end = Number(await $("[data-key-field=time]").inputValue());
+  assert.ok(end > 1.5);
+  await $("#saveBtn").click();
+  await page.waitForFunction(() =>
+    document.querySelector("#saveStatus").textContent.startsWith("Saved"),
+  );
+  const vectorProject = await $("#projects").inputValue();
+  const saved = JSON.parse(
+    fs.readFileSync(path.join(tmp, vectorProject, "scene.json")),
+  );
+  const vector = saved.scenes[0].objects.find((a) => a.id === vectorId);
+  assert.ok(vector.keys[1].curve[0] > 0.25);
+  assert.equal(vector.keys[1].curves.reveal.length, 4);
+  await page.goto(origin + "/?project=" + vectorProject);
+  await pathEl.waitFor();
+  await $("#previewMode").click();
+  const ink = page.frameLocator("#previewFrame").locator("[data-ink]");
+  await ink.waitFor({ state: "attached" });
+  await page.waitForFunction(
+    () =>
+      typeof document.querySelector("#previewFrame").contentWindow.renderAt ===
+      "function",
+  );
+  const mid = await ink.evaluate((el, t) => {
+    el.ownerDocument.defaultView.renderAt(t);
+    return Number(el.style.strokeDashoffset);
+  }, end / 2);
+  assert.ok(Math.abs(mid - 0.875) < 0.002, "Bezier stroke midpoint " + mid);
+  console.log(
+    "PASS drawn path, handles, independent easing, key drag, save and preview",
+  );
   const session = (await (await fetch(origin + "/api/session")).json()).token;
   async function post(route, body) {
     const res = await fetch(origin + route, {
@@ -206,14 +322,21 @@ try {
     if (!res.ok) throw Error(data.error);
     return data;
   }
-  for (const kind of ["type", "product", "data"]) {
+  for (const kind of process.env.QA_EXPORT === "vector"
+    ? ["vector"]
+    : ["type", "product", "data"]) {
     const last = await $("#projects").inputValue();
     await $("#examples").selectOption(kind);
     await page.waitForFunction(
       (last) => document.querySelector("#projects").value !== last,
       last,
     );
-    const target = { type: "line2", product: "phone", data: "bar4" }[kind];
+    const target = {
+      type: "line2",
+      product: "phone",
+      data: "bar4",
+      vector: "hiking-trail",
+    }[kind];
     await $("#designStage [data-object=" + target + "]").waitFor({
       state: "attached",
     });
@@ -249,7 +372,12 @@ try {
       await fetch(origin + "/render/" + project + "/index.html")
     ).text();
     assert.equal(html, compile(p));
-    if (process.env.QA_EXPORT !== "full" && kind !== "product") continue;
+    if (
+      process.env.QA_EXPORT !== "full" &&
+      kind !== "product" &&
+      kind !== "vector"
+    )
+      continue;
     if (kind === "product") {
       const duration = process.env.QA_EXPORT === "full" ? 5 : 0.75;
       const audio = execFileSync("ffmpeg", [
@@ -307,7 +435,12 @@ try {
     );
     assert.equal(
       [streams[0].width, streams[0].height].join("x"),
-      { product: "720x1280", type: "1280x720", data: "720x720" }[kind],
+      {
+        product: "720x1280",
+        type: "1280x720",
+        data: "720x720",
+        vector: "1280x720",
+      }[kind],
     );
     if (kind === "product")
       assert.ok(Math.abs(streams[0].duration - streams[1].duration) < 0.045);
@@ -319,7 +452,7 @@ try {
       streams[0].nb_frames,
     );
     await $("#closeLog").click();
-    if (process.env.QA_EXPORT === "full") {
+    if (process.env.QA_EXPORT === "full" || kind === "vector") {
       fs.mkdirSync("test-results", { recursive: true });
       fs.copyFileSync(file, "test-results/" + kind + ".mp4");
     }
@@ -379,7 +512,7 @@ try {
     }
   }
   assert.deepEqual(errors, []);
-  console.log("PASS three live previews");
+  console.log("PASS live previews");
 } finally {
   await browser?.close();
   child.kill();

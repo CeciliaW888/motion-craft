@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>MotionCraft · Motion design</title>
     <link rel="stylesheet" href="/app/style.css" />
+    <link rel="stylesheet" href="/app/workbench.css" />
   </head>
   <body>
     <header class="topbar">
@@ -25,6 +26,7 @@
         >
           <option value="">Examples</option>
           <option value="product">Product demo</option>
+          <option value="vector">Vector trail</option>
           <option value="type">Kinetic type</option>
           <option value="data">Data story</option></select
         ><button id="importBoard" title="Import Oil Video board.json">
@@ -95,6 +97,7 @@
           ><button id="addCard">▢ Card</button
           ><button id="addNote">▤ Note</button
           ><button id="addArrow">↗ Arrow</button
+          ><button id="addPath" title="Draw a vector path">✎ Path</button
           ><button id="addShape">Shape</button
           ><button id="addCircle">Circle</button
           ><button id="addGroup">Group</button
@@ -167,7 +170,8 @@
               <span class="eyebrow">03 / MOTION</span>
               <h2>Timeline</h2>
             </div>
-            <span id="timelineSummary" class="quiet"></span>
+            <button id="reviewComposition">Review frames</button
+            ><span id="timelineSummary" class="quiet"></span>
           </div>
           <div id="sceneTrack" class="scene-track"></div>
           <div id="tracks" class="tracks"></div>
@@ -207,7 +211,7 @@
     </dialog>
     <dialog id="comparison">
       <header>
-        <h2>Before and after</h2>
+        <h2 id="compareTitle">Before and after</h2>
         <button id="doneCompare">Close</button>
       </header>
       <div id="versions"></div>
@@ -218,6 +222,7 @@
         min="0"
         step="0.01"
       />
+      <div id="reviewTools"></div>
     </dialog>
     <dialog id="revisions">
       <header>

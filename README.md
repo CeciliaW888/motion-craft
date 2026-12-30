@@ -10,18 +10,27 @@ The editor requires Node 22+, the adjacent Oil Video checkout under `upstream`, 
 
 ## First five minutes
 
-1. Choose **Examples** to create your own editable copy of a vertical product reveal, landscape kinetic type piece or square data story. The examples are five seconds long.
+1. Choose **Examples** to create your own editable copy of a vertical product reveal, landscape kinetic type piece, square data story or **Vector trail** map. The examples are five seconds long.
 2. In **Design**, select a layer from the canvas or Layers. Use the resize handle, arrow keys or Inspector for exact placement. Raise and Lower set stacking order among siblings.
 3. Add a Group, then set a layer's **Parent group**. Children use local coordinates and follow the parent's animation. Turn on **Clip children** for a rectangular or rounded mask. Move children back to Canvas before removing their group.
-4. Open **Keyframes**. Set the scene time, position offsets, scale, angle, opacity and easing. Select **Set key** to create or replace a key. Click a timeline diamond to return to it. The static design shows the base arrangement. **Preview** applies keyframes, in/out points and OilKit entrances. Land at is the entrance's arrival time. Changing a scene duration retimes its motion proportionally.
+4. Open **Keyframes**. Set the scene time, position offsets, scale, angle, opacity and easing. Select **Set key** to create or replace a key. Click a timeline diamond to return to it or drag it to retime the key. The static design shows the base arrangement. **Preview** applies keyframes, in/out points and OilKit entrances. Land at is the entrance's arrival time. Changing a scene duration retimes its motion proportionally.
 5. Choose **Linked copy** for a reusable layer, or **Copy to next scene**. Edit a linked instance and use **Sync style & text** to propagate changes to unlocked instances. Each instance retains its own layout and keys. Use Duplicate for an independent layer or a group subtree.
 6. **History** restores an earlier composition as another revision. It does not roll back external media. Voice replacement keeps a separate WAV backup. Recheck narration after changing scene timing or order.
+
+## Drawing and animating a route
+
+1. Choose **Path** in Design or select a path layer and choose **Edit path**. Click to add corners or drag as you draw to add curves. Drag square anchors to move them and round handles to bend a segment. Hold Shift while moving a handle to mirror its opposite.
+2. **Split next** adds a point on the next segment without changing its shape. Close a contour for a loop or use **New** for another contour in the same layer. Choose stroke, width and fill, then **Apply path**.
+3. **Trace stroke** sets stroke progress from zero to full over the first 1.5 seconds of the layer or its available duration, whichever is shorter. This replaces previous stroke progress values. The fill stays visible. For a route, turn fill off. Preview to see it draw.
+4. In **Keyframes**, select the destination key after time zero and choose **Edit easing curve**. The graph maps elapsed time to progress from the previous key. Drag the handles, enter values, or try a preset. **Play curve** auditions the easing. Use **Property** to give stroke progress, X, Y, rotation, scale or opacity a separate curve. **Use shared easing** clears the selected override. **Use curves** saves the key immediately.
 
 ## AI editing
 
 Select a layer, a scene or the whole project. Check the scope label before submitting. Save agent brief writes the current instruction, local reference material and scoped context to `agent-task.md`. Run Codex agent requires confirmation, invokes the local Codex CLI, and can consume your plan. The CLI receives the brief through stdin. It may transmit its contents to the model provider.
 
 Proposals contain a list of edits. Uncheck unwanted edits, select **Compare preview**, scrub both versions, then apply or discard. Keep dependent operations together, for example creating a group and adding children to it. If the composition changed while an agent was working, generate a new proposal. An applied batch is one undo step.
+
+**Review frames** checks the current composition locally. **Compare preview** synchronizes both versions and separates new, existing and resolved warnings. Click a warning to inspect the frame. Checks sample up to ten times per scene and can miss brief problems or flag deliberate crops and exits. Watch the whole sequence to judge intent, hierarchy, timing and continuity. **Save review** downloads a JSON report with the findings, your ratings and notes. Save before closing the panel.
 
 ## Output and interchange
 
@@ -33,6 +42,6 @@ Proposals contain a list of edits. Uncheck unwanted edits, select **Compare prev
 
 ## Development
 
-Run `npm ci` for the development packages, `npm test` for unit tests and `npm run test:browser` for Chrome integration tests. These use a temporary copy of the bundled Ontology example and disable live model execution. Set `QA_EXPORT=full` to test all three full-length example exports and save them in `test-results`. Set `QA_PICTURES=1` for editor screenshots.
+Run `npm ci` for the development packages, `npm test` for unit tests and `npm run test:browser` for Chrome integration tests. These use a temporary copy of the bundled Ontology example and disable live model execution. Set `QA_EXPORT=full` to export the product, type and data examples, or `QA_EXPORT=vector` to export Vector trail. The five-second movies go to `test-results`. Use `QA_EXPORT=presets` for additional 1080p, browser capture and storyboard checks. Set `QA_PICTURES=1` for editor screenshots.
 
 The editor, shared operation validator, keyframe sampler, scene compiler and local job server are separate modules. The original Oil Video checkout is independently versioned at 941fb2e with its local CommonJS package boundary. Its MIT license and bundled asset notices remain in the checkout. MotionCraft is independent of Oil Video.

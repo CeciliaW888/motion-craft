@@ -56,7 +56,87 @@ export function example(kind, id) {
     scenes: [s],
   };
   const put = (...objects) => s.objects.push(...objects);
-  if (kind === "product") {
+  if (kind === "vector") {
+    p.title = "Northline · Trail map";
+    s.title = "Follow the ridge";
+    s.background = "#0E2C34";
+    p.director =
+      "Reveal a contour map at dusk. Let a single trail guide the eye from the first marker to the summit.";
+    const route = [
+      [140, 820, 140, 820, 225, 815],
+      [355, 490, 250, 500, 455, 475],
+      [555, 620, 495, 685, 645, 525],
+      [695, 225, 570, 300, 819, 150],
+      [920, 315, 853, 405, 920, 315],
+    ];
+    const ink = (id, points, color, strokeWidth, opts = {}) =>
+      layer(id, "path", 0, 0, 1600, 900, "#0E2C34", {
+        text: id,
+        color,
+        filled: false,
+        strokeWidth,
+        contours: [{ closed: false, points }],
+        ...opts,
+      });
+    const trace = (time, reveal) => ({
+      ...key(time),
+      ease: "bezier",
+      curve: [0.36, 0.08, 0.24, 1],
+      reveal,
+    });
+    for (let n = -6; n <= 9; n++) {
+      const points = route.map((q, i) =>
+        q.map((v, j) => (j % 2 ? v + n * (30 + 6 * Math.cos(i)) : v + 12 * n)),
+      );
+      put(
+        ink(
+          "contour-" + (n + 7),
+          points,
+          n % 3 ? "#1B4449" : "#2A5659",
+          n % 3 ? 2 : 3,
+        ),
+      );
+    }
+    put(
+      layer("header-bg", "shape", 0, 0, 745, 320, s.background),
+      label(
+        "edition",
+        "FIELD GUIDE    /    04",
+        94,
+        75,
+        590,
+        50,
+        27,
+        "#B4E0CC",
+      ),
+      label("name", "Northline", 86, 130, 626, 154, 126, "#F6F0E3", {
+        keys: fly(0.12, 0, 50),
+      }),
+      ink("hiking-trail", route, "#FFB56F", 11, {
+        keys: [trace(0, 0), trace(0.45, 0), trace(3.4, 1)],
+      }),
+      layer("origin", "circle", 204, 718, 40, 40, "#FFB56F", { color: white }),
+      layer("summit", "circle", 1443, 254.5, 58, 58, "#FFB56F", {
+        color: white,
+        keys: [
+          key(0, 0, 0, 0.001, 0, 0),
+          key(3, 0, 0, 0.001, 0, 0),
+          { ...key(3.7), ease: "bezier", curve: [0.35, 1.65, 0.6, 1] },
+        ],
+      }),
+      label(
+        "distance",
+        "8.6 KM     /     RIDGE TRAIL",
+        903,
+        754,
+        600,
+        64,
+        35,
+        "#F6F0E3",
+        { align: "right", keys: fly(2.6, 0, 45) },
+      ),
+    );
+  } else if (kind === "product") {
     p.title = "Pocket · Product reveal";
     p.ratio = "9:16";
     s.title = "A travel companion";

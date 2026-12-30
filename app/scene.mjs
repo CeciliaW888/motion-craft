@@ -1,4 +1,7 @@
+import { validateVector, vectorMarkup } from "./vector.mjs";
 import {
+  axes,
+  progress,
   sizes,
   dimensions,
   checkMotion,
@@ -18,6 +21,7 @@ export const types = [
   "image",
   "circle",
   "shape",
+  "path",
   "group",
 ];
 export const motions = ["none", "stack", "grow", "draw", "flip", "drop"];
@@ -125,6 +129,7 @@ export function validate(p) {
         throw Error("Invalid image path");
       if (a.src && String(a.src).split("/").includes(".."))
         throw Error("Unsafe asset path");
+      validateVector(a);
       os.add(a.id);
     }
     for (const c of s.camera ?? []) {
@@ -193,7 +198,9 @@ export function boardFrom(p) {
       title: s.title,
       say: s.say,
       text: s.objects
-        .filter((a) => a.type !== "image" && a.type !== "arrow")
+        .filter(
+          (a) => !["path", "shape", "group", "image", "arrow"].includes(a.type),
+        )
         .map((a) => a.text),
       see: s.see,
       move: s.move,
@@ -265,6 +272,7 @@ export const objectCSS = `
 .obj.card{padding:26px 32px;border:2px solid rgba(24,39,48,.12);box-shadow:0 9px 20px rgba(24,39,48,.10);font-weight:700;letter-spacing:-.025em}
 .obj.note{padding:22px 30px;border:1px solid rgba(24,39,48,.12);font-weight:650;box-shadow:0 6px 13px rgba(24,39,48,.08)}
 .obj.circle{align-items:center;text-align:center;font-weight:650;border:3px solid currentColor}
+.obj.path{background:transparent!important;overflow:visible}
 .obj.arrow{overflow:visible;background:transparent!important}
 .obj.arrow svg{display:block;width:100%;height:100%;overflow:visible}
 .obj.image img{width:100%;height:100%;object-fit:contain}
@@ -308,6 +316,8 @@ export function markup(a, assetBase = "") {
     '"';
   if (a.type === "group" || a.type === "shape")
     return "<div " + attr + "></div>";
+  if (a.type === "path")
+    return "<div " + attr + ">" + vectorMarkup(a) + "</div>";
   if (a.type === "arrow") {
     const p = a.flipX
       ? "M 95 10 L 8 90 M 25 88 L 8 90 L 10 72"
@@ -404,6 +414,8 @@ export function compile(p, base = "") {
     data +
     "</script><script>\n" +
     `const initialPose=${JSON.stringify(initialPose)};
+ const axes=${JSON.stringify(axes)};
+ ${progress.toString()}
  ${pose.toString()}
  ${animate.toString()}
  const plan=JSON.parse(document.getElementById('plan').textContent);

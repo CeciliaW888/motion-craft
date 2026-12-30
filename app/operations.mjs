@@ -7,7 +7,7 @@ import {
 } from "./scene.mjs";
 import { retime, ancestorLocked } from "./motion.mjs";
 export const layerFields =
-  "text sub x y w h fill color fontSize radius motion at keys in out parent clip align weight flipX src".split(
+  "text sub x y w h fill color fontSize radius motion at keys in out parent clip align weight flipX src contours strokeWidth filled".split(
     " ",
   );
 export const sceneFields =
