@@ -1,16 +1,47 @@
 {
   "type": "object",
+  "additionalProperties": false,
   "properties": {
     "summary": {
       "type": "string"
     },
-    "projectJson": {
-      "type": "string"
+    "changes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "edit",
+              "add",
+              "remove",
+              "scene",
+              "addScene"
+            ]
+          },
+          "sceneId": {
+            "type": "string"
+          },
+          "objectId": {
+            "type": "string"
+          },
+          "properties": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "sceneId",
+          "objectId",
+          "properties"
+        ]
+      }
     }
   },
   "required": [
     "summary",
-    "projectJson"
-  ],
-  "additionalProperties": false
+    "changes"
+  ]
 }
