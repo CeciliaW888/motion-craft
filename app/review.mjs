@@ -134,7 +134,7 @@ const criteria = [
   ["timing", "Do the movements and holds feel purposeful?"],
   ["continuity", "Do the scenes and style belong together?"],
 ];
-export function openReview(before, after, proposal, at) {
+export function openReview(before, after, proposal, at, refine) {
   const $ = (id) => document.getElementById(id),
     dialog = $("comparison"),
     area = $("versions"),
@@ -162,7 +162,7 @@ export function openReview(before, after, proposal, at) {
     ? "Before and after"
     : "Composition review";
   controls.innerHTML =
-    '<div class="review-controls"><button id="reviewPlay">Play</button><output id="reviewClock"></output><span id="reviewCount">Checking frames…</span><button id="downloadReview" disabled>Save review</button></div>' +
+    '<div class="review-controls"><button id="reviewPlay">Play</button><output id="reviewClock"></output><span id="reviewCount">Checking frames…</span><button id="downloadReview" disabled>Save review</button><button id="refineReview" class="primary" disabled>Prepare next pass</button></div>' +
     (proposal
       ? '<p class="review-note">' +
         esc(proposal.request || proposal.summary) +
@@ -233,13 +233,27 @@ export function openReview(before, after, proposal, at) {
     area.replaceChildren();
   };
   $("doneCompare").onclick = () => dialog.close();
-  $("downloadReview").onclick = () => {
-    const ratings = Object.fromEntries(
+  const getRatings = () =>
+    Object.fromEntries(
       [...dialog.querySelectorAll("[data-score]")].map((el) => [
         el.dataset.score,
         el.value || null,
       ]),
     );
+  $("refineReview").onclick = () => {
+    stop();
+    const data = {
+      project: after,
+      report,
+      notes: $("reviewNotes").value,
+      ratings: getRatings(),
+      time: +scrub.value,
+    };
+    dialog.close();
+    refine(data);
+  };
+  $("downloadReview").onclick = () => {
+    const ratings = getRatings();
     const file = new Blob(
       [
         JSON.stringify(
@@ -311,6 +325,7 @@ export function openReview(before, after, proposal, at) {
         '<p class="review-note">Sampled layout checks can flag intentional exits or crops. Play the sequence to assess timing and intent.</p>';
       area.style.opacity = 1;
       $("downloadReview").disabled = false;
+      $("refineReview").disabled = false;
       paint();
     })
     .catch((err) => {

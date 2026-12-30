@@ -29,20 +29,21 @@
           <option value="vector">Vector trail</option>
           <option value="type">Kinetic type</option>
           <option value="data">Data story</option></select
-        ><button id="importBoard" title="Import Oil Video board.json">
-          Import</button
+        ><button id="importBoard" title="Import storyboard JSON">Import</button
         ><input type="file" id="importFile" accept=".json" hidden />
       </div>
       <div class="top-actions">
         <span id="saveStatus" class="quiet">Saved</span
         ><button id="saveBtn">Save</button
         ><button id="historyBtn">History</button
-        ><button id="boardBtn">Oil storyboard ↗</button
+        ><button id="boardBtn">Storyboard ↗</button
         ><select id="quality" aria-label="Export preset">
           <option value="hd">720p · 24 fps</option>
           <option value="full">1080p · 30 fps</option>
           <option value="browser">Browser · 24 fps</option></select
-        ><button id="exportBtn" class="primary">Export video ↗</button>
+        ><button id="exportBtn" class="primary">
+          Export video <span aria-hidden="true">↗</span>
+        </button>
       </div>
     </header>
     <div class="workspace">
@@ -61,7 +62,7 @@
               <h2>Creative director</h2></span
             ><span class="dot online"></span>
           </div>
-          <p>OilKit · Review before applying</p>
+          <button id="artOpen">Art direction</button>
           <textarea
             id="request"
             placeholder="Describe a change to the selected layer or scene…"
@@ -126,7 +127,7 @@
               <div id="designStage" class="world"></div>
               <iframe
                 id="previewFrame"
-                title="Oil Video animation preview"
+                title="Animation preview"
                 hidden
               ></iframe>
             </div>
@@ -195,11 +196,62 @@
       </aside>
     </div>
     <footer class="statusbar">
-      <span
-        ><span class="dot online"></span> <b>Local engine connected</b> ·
-        OilKit</span
+      <span><span class="dot online"></span> <b>Local engine connected</b></span
       ><span id="status">Ready</span><button id="logBtn">Job log</button>
     </footer>
+    <dialog id="artDialog" aria-labelledby="artTitle">
+      <header>
+        <div>
+          <span class="eyebrow" id="artScope"></span>
+          <h2 id="artTitle">Art direction</h2>
+        </div>
+        <button id="artDone" class="primary">Done</button>
+      </header>
+      <div class="artGrid">
+        <section>
+          <label for="look">Visual style</label
+          ><select id="look"></select>
+          <div id="swatches"></div>
+          <p id="lookNote"></p>
+          <label for="directionNote">What should stay consistent?</label>
+          <textarea
+            id="directionNote"
+            maxlength="1400"
+            placeholder="Keep the headline still. Use one accent for the route."
+          ></textarea>
+          <div id="passNote" hidden></div>
+        </section>
+        <section>
+          <h3>Style references</h3>
+          <p>Choose up to three PNG, JPEG or WebP images.</p>
+          <input
+            type="file"
+            id="artFiles"
+            accept="image/png,image/jpeg,image/webp"
+            multiple
+            hidden
+          />
+          <button id="addReference">Add images</button>
+          <div class="artStrip" id="artRefs"></div>
+          <h3>Frame inspection</h3>
+          <p>
+            Include the whole visible scene, even when editing one layer.
+            Capturing replaces earlier frames.
+          </p>
+          <button id="grabFrame">Current frame</button>
+          <button id="grabSequence">Three moments</button>
+          <div class="artStrip" id="artFrames"></div>
+        </section>
+      </div>
+      <div id="artStatus" role="status"></div>
+      <div class="artFoot">
+        <button id="artClear">Clear direction</button>
+        <p>
+          Save brief keeps a local copy with images. Run Codex sends the brief
+          and images after confirmation.
+        </p>
+      </div>
+    </dialog>
     <dialog id="jobDialog">
       <header>
         <h2>Engine activity</h2>

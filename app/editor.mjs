@@ -1,3 +1,4 @@
+import { setupArt } from "./art.mjs";
 import { openReview } from "./review.mjs";
 import { openPath } from "./path-editor.mjs";
 import { openCurve } from "./curve-editor.mjs";
@@ -14,7 +15,7 @@ import { applyOperations, checkScope } from "./operations.mjs";
 const session = await fetch("/api/session");
 if (!session.ok) {
   document.body.innerHTML =
-    '<p>MotionCraft has moved. <a href="http://127.0.0.1:17429/">Open the new editor</a> or run Start-Oil-Studio.cmd.</p>';
+    '<p>MotionCraft has moved. <a href="http://127.0.0.1:17429/">Open the new editor</a> or run Start-MotionCraft.cmd.</p>';
   throw Error("Retired server");
 }
 const token = (await session.json()).token;
@@ -168,6 +169,8 @@ async function loadProject(id) {
   pause();
   if (p && dirty) await save();
   p = await api("/api/project?id=" + encodeURIComponent(id));
+  art.reset();
+  $("request").value = "";
   history = [];
   redo = [];
   sceneId = p.scenes[0].id;
@@ -649,7 +652,7 @@ $("previewFrame").addEventListener("load", () => {
     return;
   }
   seek(t);
-  status("OilKit preview loaded");
+  status("Preview ready");
 });
 async function play() {
   if (playing) {
@@ -1193,7 +1196,7 @@ $("importFile").onchange = async (e) => {
     let b = JSON.parse(await e.target.files[0].text());
     let n = await api("/api/import", "POST", b);
     await loadProject(n.id);
-    status("Oil Video storyboard imported");
+    status("Storyboard imported");
   } catch (e) {
     status(e.message);
   } finally {
@@ -1250,10 +1253,12 @@ async function poll(jid) {
       window.open(j.url, "_blank");
     }
     if (j.changes && j.project === p.id) {
+      art.clearDraft();
       proposal = j;
       renderChanges();
       $("proposal").hidden = false;
       $("proposalSummary").textContent = j.summary;
+      $("proposal").scrollIntoView({ block: "nearest" });
       status("Agent proposal ready — review and apply");
     }
   } catch (e) {
@@ -1282,7 +1287,7 @@ $("exportBtn").onclick = async () => {
     await save();
     pause();
     $("exportBtn").disabled = true;
-    $("jobLog").textContent = "Capturing OilKit frames in the browser…";
+    $("jobLog").textContent = "Capturing frames in the browser…";
     if (!$("jobDialog").open) $("jobDialog").showModal();
     const preset = $("quality").value;
     exportControl = new AbortController();
@@ -1336,28 +1341,62 @@ function scope() {
   checkScope(p, value);
   return value;
 }
+const art = setupArt(() => ({
+  project: p,
+  sceneId,
+  time: t,
+  scope: scope(),
+  dirty,
+}));
+$("artOpen").onclick = async () => {
+  try {
+    pause();
+    await save();
+    art.open();
+  } catch (e) {
+    status(e.message);
+  }
+};
+const refine = (data) => {
+  try {
+    art.refine(data);
+    status("Review the next pass, then save a brief or run Codex.");
+  } catch (e) {
+    status(e.message);
+  }
+};
 async function requestAgent(run) {
   try {
     pause();
     const request = $("request").value.trim(),
-      target = scope();
+      target = scope(),
+      projectId = p.id,
+      direction = art.payload();
+    if (run && !request) {
+      status("Describe the desired change first.");
+      $("request").focus();
+      return;
+    }
     if (
       run &&
       (!request ||
         !confirm(
           "Run Codex on " +
             $("scopeDisplay").textContent +
-            "? The project context and your request use your Codex plan. Review changes before applying.",
+            "? Send scoped project data, your request, direction and " +
+            direction.images.length +
+            " images to the model using your Codex plan? Frames include the entire scene. Review changes before applying.",
         ))
     )
       return;
     await save();
-    if (dirty || stable(target) !== stable(scope()))
+    if (dirty || projectId !== p.id || stable(target) !== stable(scope()))
       throw Error("Selection changed. Review the scope again.");
     const result = await api(run ? "/api/agent" : "/api/agent/brief", "POST", {
       id: p.id,
       revision: p.revision,
       confirmed: run,
+      direction,
       request,
       scope: target,
     });
@@ -1404,14 +1443,20 @@ $("compare").onclick = () => {
   try {
     pause();
     const after = candidate();
-    openReview(p, after, { ...proposal, changes: selectedChanges() }, t);
+    openReview(
+      p,
+      after,
+      { ...proposal, changes: selectedChanges() },
+      t,
+      refine,
+    );
   } catch (e) {
     status(e.message);
   }
 };
 $("reviewComposition").onclick = () => {
   pause();
-  openReview(p, p, null, t);
+  openReview(p, p, null, t, refine);
 };
 $("briefBtn").onclick = () => requestAgent(false);
 $("agentBtn").onclick = () => requestAgent(true);
@@ -1426,6 +1471,7 @@ $("applyProposal").onclick = () => {
   }
 };
 $("discardProposal").onclick = () => {
+  art.clearDraft();
   proposal = null;
   $("proposal").hidden = true;
   status("Proposal discarded");

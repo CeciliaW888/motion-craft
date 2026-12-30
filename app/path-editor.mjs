@@ -73,7 +73,7 @@ export function openPath(source, onCommit) {
         '" stroke-linecap="round" stroke-linejoin="round"/>',
       '<path d="' +
         pathData([c()], w, h) +
-        '" fill="none" stroke="#00a081" stroke-width="' +
+        '" fill="none" stroke="#537ae2" stroke-width="' +
         1.5 * unit +
         '" stroke-dasharray="5 4"/>',
     ];
@@ -91,7 +91,7 @@ export function openPath(source, onCommit) {
             x +
             '" y2="' +
             y +
-            '" stroke="#127968" stroke-width="' +
+            '" stroke="#3e5893" stroke-width="' +
             2 * unit +
             '"/><circle data-handle="' +
             i +
@@ -101,7 +101,7 @@ export function openPath(source, onCommit) {
             y +
             '" r="' +
             8 * unit +
-            '" fill="#9af0c4" stroke="#0c4e43" stroke-width="' +
+            '" fill="#b8c8ff" stroke="#203761" stroke-width="' +
             2 * unit +
             '"/>',
         );
@@ -120,8 +120,8 @@ export function openPath(source, onCommit) {
           '" height="' +
           14 * unit +
           '" rx="2" fill="' +
-          (i === pi ? "#11755e" : "#fff") +
-          '" stroke="#162f32" stroke-width="' +
+          (i === pi ? "#4867ba" : "#fff") +
+          '" stroke="#151824" stroke-width="' +
           2 * unit +
           '"/>',
       );

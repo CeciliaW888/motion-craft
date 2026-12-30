@@ -88,8 +88,8 @@ export function openCurve(key, allowReveal, onCommit) {
     for (let i = 0; i <= 4; i++) {
       const f = i / 4;
       content +=
-        line([f, 0], [f, 1], "#354347") +
-        line([0, f], [1, f], "#354347") +
+        line([f, 0], [f, 1], "#404048") +
+        line([0, f], [1, f], "#404048") +
         '<text text-anchor="end" x="38" y="' +
         (y(f) + 4) +
         '">' +
@@ -101,13 +101,13 @@ export function openCurve(key, allowReveal, onCommit) {
         "%</text>";
     }
     content +=
-      line([0, 0], [1, 1], "#536563") +
+      line([0, 0], [1, 1], "#636370") +
       line(points[0], points[1], "#ffbf72") +
       line(points[2], points[3], "#baabff") +
-      '<path fill="none" stroke="#9af0c4" stroke-width="3" d="' +
+      '<path fill="none" stroke="#b8c8ff" stroke-width="3" d="' +
       segments.join(" ") +
       '"/>' +
-      line([q, 0], [q, r], "#90e8c5") +
+      line([q, 0], [q, r], "#aabfff") +
       '<circle r="4" fill="white" cx="' +
       px +
       '" cy="' +
@@ -126,7 +126,8 @@ export function openCurve(key, allowReveal, onCommit) {
         '"/>';
     graph.innerHTML = content;
     fields.forEach((f, i) => {
-      if (document.activeElement !== f || drag !== null) f.value = +v[i].toFixed(5);
+      if (document.activeElement !== f || drag !== null)
+        f.value = +v[i].toFixed(5);
     });
     $("curveValue").textContent =
       Math.round(q * 100) + "% → " + Math.round(r * 100) + "%";

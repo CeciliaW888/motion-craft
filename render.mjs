@@ -115,7 +115,7 @@ export async function renderMovie(p, url, out, preset, signal, progress) {
       if (!encoder.stdin.write(Buffer.from(data, "base64")))
         await once(encoder.stdin, "drain", { signal });
       progress(
-        "OilKit · " +
+        "Rendering · " +
           width +
           " × " +
           height +

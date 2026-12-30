@@ -1,4 +1,4 @@
-import { objectCSS } from "./scene.mjs";
+import { objectCSS, compile } from "./scene.mjs";
 const XV = "http://www.w3.org/1999/xhtml",
   SV = "http://www.w3.org/2000/svg";
 import { dimensions } from "./motion.mjs";
@@ -22,7 +22,7 @@ const capture = async (doc, canvas, assetCache) => {
   if (!world) throw Error("No visible scene at frame");
   const copy = world.cloneNode(true);
   for (const img of copy.querySelectorAll("img")) {
-    const src = new URL(img.getAttribute("src"), doc.location.href).href;
+    const src = new URL(img.getAttribute("src"), doc.baseURI).href;
     if (!assetCache.has(src))
       assetCache.set(src, await blobToData(await (await fetch(src)).blob()));
     img.src = assetCache.get(src);
@@ -103,7 +103,7 @@ export async function exportBrowser(project, onProgress, signal) {
     const win = frame.contentWindow,
       doc = frame.contentDocument;
     if (typeof win.renderAt !== "function")
-      throw Error("OilKit renderer not available in browser");
+      throw Error("renderer not available in browser");
     await doc.fonts.ready;
     await Promise.all([...doc.images].map((img) => img.decode()));
     const c = document.createElement("canvas");
@@ -167,8 +167,7 @@ export async function boardStills(project) {
     await load;
     const win = frame.contentWindow,
       doc = frame.contentDocument;
-    if (typeof win.renderAt !== "function")
-      throw Error("OilKit preview unavailable");
+    if (typeof win.renderAt !== "function") throw Error("preview unavailable");
     await doc.fonts.ready;
     await Promise.all([...doc.images].map((img) => img.decode()));
     const c = document.createElement("canvas");
@@ -184,6 +183,40 @@ export async function boardStills(project) {
       stills.push({ id: s.id, data: (await blobToData(blob)).split(",")[1] });
     }
     return stills;
+  } finally {
+    frame.remove();
+  }
+}
+
+export async function sampleFrames(project, times, kind) {
+  const [width, height] = dimensions(project),
+    factor = 960 / Math.max(width, height);
+  const c = document.createElement("canvas"),
+    cache = new Map(),
+    frame = document.createElement("iframe");
+  c.width = Math.round(width * factor);
+  c.height = Math.round(height * factor);
+  frame.style.cssText =
+    "position:fixed;left:-10000px;top:0;pointer-events:none;border:0;width:" +
+    c.width +
+    "px;height:" +
+    c.height +
+    "px";
+  const ready = new Promise((resolve) => (frame.onload = resolve));
+  frame.srcdoc = compile(project, "/render/" + project.id + "/");
+  document.body.append(frame);
+  try {
+    await ready;
+    const doc = frame.contentDocument;
+    await doc.fonts.ready;
+    await Promise.all([...doc.images].map((img) => img.decode()));
+    const items = [];
+    for (const time of times) {
+      frame.contentWindow.renderAt(time);
+      const blob = await capture(doc, c, cache);
+      items.push({ kind, time, data: (await blobToData(blob)).split(",")[1] });
+    }
+    return items;
   } finally {
     frame.remove();
   }

@@ -149,8 +149,46 @@ try {
       },
     }),
   );
+  const sampleImage = await $("#designStage").screenshot();
+  await $("#artOpen").click();
+  await $("#look").selectOption("editorial");
+  await $("#directionNote").fill("Protect the main headline");
+  await $("#artFiles").setInputFiles({
+    name: "test.png",
+    mimeType: "image/png",
+    buffer: sampleImage,
+  });
+  await $("#artRefs img").waitFor();
+  await $("#grabSequence").click();
+  await $("#artFrames img").nth(2).waitFor({ timeout: 12000 });
+  await shot("direction");
+  await $("#artDone").click();
   await $("#request").fill("Rename this layer");
+  const confirmed = page.waitForRequest((r) => r.url().endsWith("/api/agent"));
+  const briefResponse = page.waitForResponse((r) =>
+    r.url().endsWith("/api/agent/brief"),
+  );
+  await $("#briefBtn").click();
+  const artBrief = await (await briefResponse).json();
+  assert.ok(artBrief.brief, artBrief.error);
+  assert.match(artBrief.brief, /Protect the main headline/);
+  assert.match(artBrief.brief, /Editorial/);
+  assert.doesNotMatch(artBrief.brief, /Oil Video|OilKit/);
+  const links = [
+    ...artBrief.brief.matchAll(/!\[Image \d+\]\((brief-[^)]+)\)/g),
+  ];
+  assert.equal(links.length, 4);
+  for (const [, file] of links)
+    assert.ok(fs.statSync(path.join(demo, file)).size > 1000);
+  assert.doesNotMatch(
+    await page.locator("body").innerText(),
+    /Oil Video|OilKit|Oil storyboard/i,
+  );
+  console.log(
+    "PASS direction, three captured frames and saved reference images",
+  );
   await $("#agentBtn").click();
+  assert.equal((await confirmed).postDataJSON().direction.images.length, 4);
   await $("#compare").click();
   await $("#downloadReview:enabled").waitFor();
   const flag = $("#reviewFlags button")
@@ -178,7 +216,26 @@ try {
   assert.equal(report.changes.length, 1);
   assert.ok(!report.added.some((f) => f.reason === "Outside frame"));
   await shot("review");
-  await $("#doneCompare").click();
+  await $("#reviewNotes").fill("Retain the label and allow a longer hold");
+  await $("#refineReview").click();
+  await $("#artFrames img").waitFor();
+  assert.match(await $("#passNote").innerText(), /intent: Works/);
+  await shot("next-pass");
+  await $("#artDone").click();
+  const nextBrief = page.waitForResponse((r) =>
+    r.url().endsWith("/api/agent/brief"),
+  );
+  await $("#briefBtn").click();
+  const next = await (await nextBrief).json();
+  assert.ok(next.brief, next.error);
+  assert.match(next.brief, /allow a longer hold/);
+  assert.match(next.brief, /proposed frame/);
+  assert.match(next.brief, /replacement set/);
+  assert.doesNotMatch(next.brief, /"x":1850/);
+  assert.equal(JSON.parse(read("scene.json")).revision, rev + 2);
+  console.log(
+    "PASS selective revision, ratings, notes, draft capture and no changes before approval",
+  );
   await $("#applyProposal").click();
   await $("#designStage [data-object=dana]").getByText("Aster").waitFor();
   assert.notEqual(await $("[data-field=color]").inputValue(), "#cc4411");
@@ -491,6 +548,9 @@ try {
         const board = JSON.parse(
           fs.readFileSync(path.join(tmp, result.project, "board.json"), "utf8"),
         );
+        const boardHTML = fs.readFileSync(f, "utf8");
+        assert.ok(boardHTML.includes("MotionCraft"));
+        assert.doesNotMatch(boardHTML, /alt="">Oil Video/);
         assert.equal(board.motionCraft.version, 2);
         assert.equal(board.scenes[0].use[0].id, "studio-board-s1");
       } else {

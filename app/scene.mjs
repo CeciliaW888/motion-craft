@@ -234,9 +234,8 @@ export function fromBoard(b, id) {
     revision: 0,
     ratio: "16:9",
     style: "freeform-canvas",
-    description: "Imported Oil Video storyboard",
-    director:
-      "Use Oil Video design direction and preserve the subject between scenes.",
+    description: "Imported storyboard",
+    director: "Preserve the subject and visual style between scenes.",
     scenes: b.scenes.slice(0, 60).map((x, i) => {
       const s = makeScene(
         "scene-" + (i + 1),
