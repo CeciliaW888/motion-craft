@@ -4,7 +4,7 @@ MotionCraft is a local motion graphics editor for editable, scene-based animatio
 
 ## Open on the Dell
 
-Double-click **MotionCraft.cmd** on the desktop, open **Start-MotionCraft.cmd** in this folder, or run `npm start` and open [MotionCraft](http://127.0.0.1:17429/). Keep its terminal open while editing. Keep one editing session per project to avoid conflicting changes.
+Double-click **MotionCraft.cmd** on the desktop, open **Start-MotionCraft.cmd** in this folder, or run `npm start` and open [MotionCraft](http://127.0.0.1:17430/). Keep its terminal open while editing. Keep one editing session per project to avoid conflicting changes.
 
 The editor requires Node 22+, the accompanying renderer under `upstream`, Chrome or Edge and FFmpeg/FFprobe. The two npm development packages are only for formatting and automated tests.
 

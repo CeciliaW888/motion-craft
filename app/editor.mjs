@@ -19,7 +19,7 @@ import { applyOperations, checkScope } from "./operations.mjs";
 const session = await fetch("/api/session");
 if (!session.ok) {
   document.body.innerHTML =
-    '<p>MotionCraft has moved. <a href="http://127.0.0.1:17429/">Open the new editor</a> or run Start-MotionCraft.cmd.</p>';
+    '<p>MotionCraft has moved. <a href="http://127.0.0.1:17430/">Open the new editor</a> or run Start-MotionCraft.cmd.</p>';
   throw Error("Retired server");
 }
 const token = (await session.json()).token;

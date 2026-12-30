@@ -31,7 +31,7 @@ import {
 } from "./app/scene.mjs";
 const root = path.dirname(fileURLToPath(import.meta.url)),
   kit = path.join(root, "upstream", "skills", "oil-video"),
-  port = Number(process.env.PORT || 17429),
+  port = Number(process.env.PORT || 17430),
   jobs = new Map();
 const fileType = {
   ".html": "text/html; charset=utf-8",
