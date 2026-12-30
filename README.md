@@ -1,6 +1,6 @@
 # MotionCraft
 
-MotionCraft is a local motion graphics editor for editable, scene-based animation. Your editable project lives in `projects/<id>/scene.json`. Images and voice tracks stay on this computer.
+MotionCraft is a local motion graphics editor for editable, scene-based animation. Your editable project lives in `projects/<id>/scene.json`. Project media is stored locally. A confirmed Codex run sends the brief and any attached reference images or preview frames to your model provider.
 
 ## Open on the Dell
 
