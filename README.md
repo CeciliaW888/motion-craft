@@ -1,12 +1,16 @@
-# MotionCraft
+<p align="center">
+  <img src="assets/readme/header.webp" width="100%" alt="MotionCraft: the editor, with a storyboard, canvas and timeline">
+</p>
 
-MotionCraft is a local motion graphics editor for editable, scene-based animation. Your editable project lives in `projects/<id>/scene.json`. Project media is stored locally. A confirmed AI run sends the brief and any attached reference images or preview frames to your model provider.
+A motion graphics editor that runs on your own computer. Lay out scenes, animate them with keyframes, ask an AI to help, then export a video.
 
-## Open on the Dell
+Your projects and media stay on your computer. If you run the AI, it sends your brief and any reference images you attached to the AI provider.
 
-Double-click **MotionCraft.cmd** on the desktop, open **Start-MotionCraft.cmd** in this folder, or run `npm start` and open [MotionCraft](http://127.0.0.1:17430/). Keep its terminal open while editing. Keep one editing session per project to avoid conflicting changes.
+## Open it
 
-The editor requires Node 22+, the accompanying renderer under `upstream`, Chrome or Edge and FFmpeg/FFprobe. The two npm development packages are only for formatting and automated tests.
+Double-click `Start-MotionCraft.cmd`, or run `npm start` and open <http://127.0.0.1:17430/>. Keep the terminal open while you edit.
+
+You need Node 22 or newer, Chrome or Edge, and FFmpeg. It also needs a video renderer in a folder called `upstream`, which isn’t included in this repo.
 
 ## First five minutes
 
